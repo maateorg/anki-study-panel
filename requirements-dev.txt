@@ -1,0 +1,2 @@
+anki==26.9.*
+pytest

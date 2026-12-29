@@ -1,5 +1,7 @@
 # Study Panel for Anki
 
+[![Tests](https://github.com/maateorg/anki-study-panel/actions/workflows/tests.yml/badge.svg)](https://github.com/maateorg/anki-study-panel/actions/workflows/tests.yml)
+
 A calm, exam-oriented home screen for Anki: what is left today, how you are doing, and where you are weakest.
 
 ![Main screen](screenshots/1-main-screen.png)
@@ -33,6 +35,15 @@ A calm, exam-oriented home screen for Anki: what is left today, how you are doin
 - Rest days are typed as day/month (`1/1, 6/1`).
 - Add-ons that restyle Anki (themes, other dashboards) may clash; disable them if something looks off.
 - Nothing is sent anywhere. The share buttons only open your browser when you click them.
+
+## Development
+
+The logic (daily goal, streak, rest days, Pomodoro, mistake deck) is tested against a real Anki collection, without opening Anki:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
 ## En español
 
