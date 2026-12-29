@@ -1,10 +1,10 @@
-"""Panel de exámenes y aspecto tipo macOS. Para quitarlo: desactívalo en Herramientas > Complementos."""
+"""Exam panel and macOS-like look. To remove it, disable it in Tools > Add-ons."""
 from .i18n import tr
 import json
 
 from aqt import dialogs, gui_hooks, mw
 from aqt.qt import QAction, qconnect
-from aqt.utils import askUser, getText, tooltip
+from aqt.utils import askUser, tooltip
 
 from .estilo import CHROME, ESTADISTICAS, css_titulo, qss
 from . import ajustes, compartir, examenes, overview, pomodoro
@@ -14,7 +14,7 @@ from .panel import render
 def _on_render(deck_browser, content):
     try:
         content.stats = render(mw.col, examenes.cargar())
-    except Exception as e:  # un fallo del panel nunca debe impedir abrir Anki
+    except Exception as e:  # a broken panel must never stop Anki from opening
         content.stats = tr("<p>Panel de exámenes: %s</p>") % e + content.stats
 
 
@@ -22,7 +22,7 @@ gui_hooks.deck_browser_will_render_content.append(_on_render)
 
 
 def _estilo(web_content, context):
-    # fondo y tipografía; el contenido de las tarjetas no cambia
+    # background and typography; card content is left untouched
     css = CHROME.get(type(context).__name__)
     if css:
         if type(context).__name__ == "DeckBrowser":
@@ -73,7 +73,7 @@ def _on_overview(ov, content):
         did = mw.col.decks.get_current_id()
         nuevas, aprender, repasos = mw.col.sched.counts()
         content.table += overview.render(mw.col, did, nuevas, aprender, repasos)
-    except Exception as e:  # un fallo aquí nunca debe impedir estudiar
+    except Exception as e:  # a failure here must never stop you from studying
         content.table += tr("<p>Panel de estudio: %s</p>") % e
 
 
@@ -87,7 +87,7 @@ def _refrescar():
 
 
 def _principal(orden, arg):
-    """Botones de la pantalla principal."""
+    """Buttons on the main screen."""
     lista = examenes.cargar()
     i = int(arg) if arg else None
     if i is not None and not 0 <= i < len(lista):
@@ -102,10 +102,12 @@ def _principal(orden, arg):
             examenes.guardar(lista)
             _refrescar()
     elif orden == "estudiar":
-        did = mw.col.decks.id_for_name(lista[i]["mazo"])
+        did = mw.col.decks.id_for_name(examenes.nombre_mazo(mw.col, lista[i]))
         if did:
             mw.col.decks.select(did)
             mw.moveToState("overview")
+        else:
+            tooltip(tr("No encuentro el mazo «%s»") % lista[i]["mazo"])
     elif orden == "ajustes":
         _ajustes()
     elif orden == "compartir":
@@ -140,7 +142,7 @@ def _on_js(handled, message, context):
     if message == "pe:explorar":
         nombre = mw.col.decks.name(mw.col.decks.get_current_id())
         browser = dialogs.open("Browser", mw)
-        browser.search_for('deck:"%s" rated:7:1' % nombre.replace('"', '\\"'))
+        browser.search_for(overview.buscar_mazo(nombre) + " rated:7:1")
         return (True, None)
     return handled
 

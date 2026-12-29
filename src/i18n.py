@@ -1,4 +1,4 @@
-"""Traducciones. El texto en español es la clave; el orden de cada tupla es (en, fr, de, pt)."""
+"""Translations. The Spanish text is the key; each tuple is ordered (en, fr, de, pt)."""
 
 IDIOMAS = [("auto", "Automático"), ("es", "Español"), ("en", "English"), ("fr", "Français"),
            ("de", "Deutsch"), ("pt", "Português")]
@@ -67,7 +67,7 @@ T = {
     "3. Nuevas (dos pasos cada una)": ("3. New (two steps each)", "3. Nouvelles (deux étapes chacune)", "3. Neue (je zwei Schritte)", "3. Novas (dois passos cada)"),
     "Aciertas pocos repasos. Antes de meter nuevas, usa «Reforzar falladas».": ("Your review success is low. Use “Review mistakes” before adding new cards.", "Peu de réussite aux révisions. Utilisez « Revoir les erreurs » avant d'ajouter des nouvelles.", "Wenige richtige Wiederholungen. Nutze erst „Fehler wiederholen“.", "Acerta poucas revisões. Use «Rever erros» antes de juntar novas."),
     "Hay muchos repasos acumulados: hazlos primero, en bloques de 25 minutos.": ("Many reviews piled up: do them first, in focus blocks.", "Beaucoup de révisions en attente : faites-les d'abord, par blocs.", "Viele Wiederholungen offen: erledige sie zuerst, in Blöcken.", "Muitas revisões acumuladas: faça-as primeiro, por blocos."),
-    "Empieza por los repasos y contesta antes de destapar. Las demostraciones, por escrito.": ("Start with reviews and answer before revealing. Write out long answers.", "Commencez par les révisions et répondez avant de révéler. Rédigez les réponses longues.", "Beginne mit Wiederholungen und antworte vor dem Aufdecken. Lange Antworten schriftlich.", "Comece pelas revisões e responda antes de revelar. Escreva as respostas longas."),
+    "Empieza por los repasos y contesta antes de destapar.": ("Start with reviews and answer before revealing. Write out long answers.", "Commencez par les révisions et répondez avant de révéler. Rédigez les réponses longues.", "Beginne mit Wiederholungen und antworte vor dem Aufdecken. Lange Antworten schriftlich.", "Comece pelas revisões e responda antes de revelar. Escreva as respostas longas."),
     "Repasos al día. Buen momento para nuevas o ejercicios.": ("Reviews are up to date. Good time for new cards or exercises.", "Révisions à jour. Bon moment pour des nouvelles ou des exercices.", "Alles wiederholt. Gute Zeit für Neues oder Übungen.", "Revisões em dia. Boa altura para novas ou exercícios."),
     "Faltan datos todavía.": ("Not enough data yet.", "Pas encore assez de données.", "Noch zu wenig Daten.", "Ainda sem dados suficientes."),
     "Hoy": ("Today", "Auj.", "Heute", "Hoje"),
@@ -133,7 +133,7 @@ T = {
     "Pomodoro: empezar o pausar": ("Pomodoro: start or pause", "Pomodoro : démarrer ou suspendre", "Pomodoro: starten/anhalten", "Pomodoro: iniciar ou pausar"),
     "Pomodoro: reiniciar": ("Pomodoro: reset", "Pomodoro : réinitialiser", "Pomodoro: zurücksetzen", "Pomodoro: reiniciar"),
 }
-# trozos que aparecen dentro de plantillas HTML
+# fragments that appear inside HTML templates
 _TROZOS = ["Faltan datos todavía.", "Reforzar falladas (7 días)", "Ver falladas", "Más flojo: ", "Examen el ",
            "nuevas hoy", "repasos pendientes", "sin ver", "aciertos 30 días", "visto", "consolidadas", "consolidado",
            "jóvenes", "aprendiendo", "vistas · aciertos en repasos", "media por día estudiado", "días estudiados",
@@ -144,6 +144,8 @@ _DIAS = {"es": "LMXJVSD", "en": "MTWTFSS", "fr": "LMMJVSD", "de": "MDMDFSS", "pt
 def idioma():
     try:
         from aqt import mw
+        if mw is None:  # outside the Anki application, as in the tests
+            return "es"
         elegido = ((mw.col and mw.col.get_config("panelAjustes", None)) or {}).get("idioma", "auto")
         if elegido == "auto":
             import anki.lang
