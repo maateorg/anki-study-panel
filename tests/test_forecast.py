@@ -55,4 +55,5 @@ def test_exam_card_shows_the_forecast(col):
     answer_one(col, did, 4)
     soon = (date.today() + timedelta(10)).isoformat()
     html = panel.render(col, [{"nombre": "Final", "mazo": "Biology", "fecha": soon, "objetivo": soon, "descansos": []}])
-    assert "pe-load" in html and "%" in html and "calendario" in html
+    assert "Recuerdo el día del examen" in html or "Recall on exam day" in html
+    assert "calendario" in html

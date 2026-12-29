@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Simpler main screen: today's work per exam, with details and statistics folded away.
+- Shorter exam details: only the figures not already on the card.
 
 ## 1.1 - 2026-12-29
 

@@ -84,31 +84,23 @@ def _acciones(i, detail=""):
             + (detail + manage if not detail else detail.replace("</details>", manage + "</details>")))
 
 
-def _forecast(col, today, start_ms, ids, root, exam, days, goal):
-    """Predicted recall on exam day and the review load until then."""
+def _row(label, value, cls=""):
+    return '<div class="pe-line"><span>%s</span><b class="%s">%s</b></div>' % (label, cls, value)
+
+
+def _forecast(col, today, start_ms, ids, exam, days, goal):
+    """Rows for the predicted recall on exam day and, only if there is one, the peak day."""
+    rows = ""
     when = start_ms + ((exam - today).days * 86400 + 6 * 3600) * 1000  # that morning
-    recall, n = predicted_recall(col, _in(ids), when)
-    if recall is None:
-        text = tr("Activa FSRS en las opciones del mazo para predecir cuánto recordarás.")
-    else:
-        text = tr("Recuerdo estimado el día del examen si dejas de repasar hoy: %d%% (%d tarjetas)") % (recall, n)
-        worst = None
-        for did, deck in _decks(col, root):
-            r, k = predicted_recall(col, "(%d)" % did, when)
-            if deck != root and k >= 10 and (worst is None or r < worst[0]):
-                worst = (r, " · ".join(deck.split("::")[1:]))
-        if worst:
-            text += "<br>" + tr("El que más se te olvidará: %s (%d%%)") % (html.escape(worst[1]), worst[0])
+    recall, _ = predicted_recall(col, _in(ids), when)
+    if recall is not None:
+        rows += _row(tr("Recuerdo el día del examen"), "%d%%" % recall)
     load = daily_load(col, _in(ids), days, today, exam, goal)
     peak_day, peak = max(load, key=lambda x: x[1])
-    if peak:
-        average = sum(n for _, n in load) / len(load)
-        bars = "".join('<i style="height:%dpx" title="%d/%d: %d"></i>' % (2 + 34 * n / peak, d.day, d.month, n) for d, n in load)
-        text += '<div class="pe-load">%s</div>' % bars
-        text += tr("Carga estimada: %d respuestas al día; máximo %d el %d/%d") % (round(average), peak, peak_day.day, peak_day.month)
-        if peak > 1.5 * average and peak - average >= 20:
-            text += '<br><span class="pe-red">%s</span>' % tr("Ese día se dispara: adelanta trabajo o quita descansos.")
-    return '<div class="pe-note">%s</div>' % text
+    average = sum(n for _, n in load) / len(load)
+    if peak > 1.5 * average and peak - average >= 20:
+        rows += _row(tr("Día más cargado"), tr("%d/%d · %d respuestas") % (peak_day.day, peak_day.month, peak), "pe-red")
+    return rows
 
 
 def _exam(col, today, start_ms, i, e, prediccion=True):
@@ -154,12 +146,11 @@ def _exam(col, today, start_ms, i, e, prediccion=True):
     extra = tr("Hoy te quedan unos %d min") % minutos
     if flojo:
         extra += tr("<br>Más flojo: %s (%d%%)") % (html.escape(flojo[1]), flojo[0])
-    detail = tr("""<div class="pe-kpis"><div><b>%d/%d</b><span>nuevas hoy</span></div><div><b>%d</b><span>repasos pendientes</span></div>
-<div><b>%d</b><span>sin ver</span></div><div><b>%s</b><span>aciertos 30 días</span></div></div>
-<div class="pe-sub">%d%% visto · %d%% consolidado</div><div class="pe-note">%s</div>%s""") % (
-        done, goal, due, pending, ("%d%%" % round(100 * ok / n)) if n else "–",
-        100 * seen // max(1, total), 100 * solid // max(1, total), extra,
-        _forecast(col, today, start_ms, ids, root, exam, days, -(-pending // max(1, len(days)))) if prediccion else "")
+    detail = _row(tr("Aciertos en 30 días"), ("%d%%" % round(100 * ok / n)) if n else "–") + _row(tr("Sin ver"), pending)
+    if flojo:
+        detail += _row(tr("Más flojo"), "%s · %d%%" % (html.escape(flojo[1]), flojo[0]))
+    if prediccion:
+        detail += _forecast(col, today, start_ms, ids, exam, days, -(-pending // max(1, len(days))))
     todo = tr("%d nuevas · %d repasos · %d min") % (max(0, goal - done), due, minutos)
     card = tr("""<div class="pe-card">
 <div class="pe-head"><div><div class="pe-title">%s</div><div class="pe-sub">Examen el %d/%d · %s</div></div>
@@ -232,8 +223,6 @@ CSS = """<style>
 .pe-kpis{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 12px}
 .pe-kpis div{padding:0 8px;border-left:1px solid var(--line)}.pe-kpis div:first-child{padding-left:0;border:0}
 .pe-kpis b{display:block;font-size:18px;font-weight:600}.pe-kpis span{display:block;font-size:11px;color:var(--mute);line-height:1.25}
-.pe-load{display:flex;align-items:flex-end;gap:2px;height:36px;margin:8px 0 4px}
-.pe-load i{flex:1;max-width:14px;background:var(--acc);border-radius:2px 2px 0 0}
 .pe-bar{position:relative;height:5px;border-radius:3px;background:var(--track);overflow:hidden}
 .pe-bar span{position:absolute;left:0;top:0;bottom:0}
 .pe-seen{background:var(--soft)}.pe-solid{background:var(--acc)}
@@ -255,6 +244,8 @@ CSS = """<style>
 .pe-mini a:last-child{margin-left:auto;border-color:transparent;background:transparent;color:var(--mute)}
 .pe-top{display:flex;justify-content:center;flex-wrap:wrap;gap:24px;font-size:12px;color:var(--mute)}
 .pe-top b{color:var(--ink);font-weight:600}
+.pe-fold summary+.pe-line{margin-top:10px}
+.pe-line b{text-align:right;margin-left:12px}
 .pe-todo{font-size:16px;font-weight:600;margin:14px 0 10px}
 .pe-fold summary{cursor:pointer;font-size:12px;color:var(--mute);margin-top:12px;list-style:none;text-align:center}
 .pe-fold summary:hover{color:var(--ink)}

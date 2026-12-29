@@ -13,7 +13,7 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows
 | | |
 |---|---|
 | **Exam countdowns** | Pick a deck and a date; the daily number of new cards is worked out for you, with rest days. |
-| **Exam forecast** | With FSRS enabled, how much you will remember on exam day; and the review load until then. |
+| **Exam forecast** | With FSRS enabled, how much you will remember on exam day; and a warning if one day has too many reviews. |
 | **Weekly rest and calendar** | Rest on the weekdays you choose and export your exams as `.ics`. |
 | **Today at a glance** | Minutes left, time studied, success rate against your 30-day average, streak. |
 | **Deck screen** | Today's plan with time estimate, weak spots, best time of day, 7-day forecast, deck mastery. |

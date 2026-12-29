@@ -26,7 +26,7 @@ def test_exam_follows_a_renamed_deck(col):
             "fecha": "2099-01-01", "objetivo": "2098-12-30", "descansos": []}
     col.decks.rename(did, "Cell biology")
     assert nombre_mazo(col, exam) == "Cell biology"
-    assert "pe-kpis" in panel.render(col, [exam])
+    assert "pe-todo" in panel.render(col, [exam])
 
 
 def test_exams_saved_without_a_deck_id_still_work(col):

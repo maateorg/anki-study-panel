@@ -33,7 +33,7 @@ def test_daily_goal_spreads_new_cards_until_the_target_day(col):
     col_today = col.sched.day_cutoff - 86400
     add_cards(col, "Biology", 20)
     html = panel.render(col, [exam("Biology", 3)])
-    assert "<b>0/5</b>" in html  # 20 cards over 4 days, today included
+    assert "5 nuevas ·" in html  # 20 cards over 4 days, today included
 
 
 def test_studying_counts_towards_the_goal_and_the_streak(col):
@@ -42,7 +42,7 @@ def test_studying_counts_towards_the_goal_and_the_streak(col):
     did = add_cards(col, "Biology", 20)
     answer_one(col, did, 3)
     html = panel.render(col, [exam("Biology", 3)])
-    assert "<b>1/5</b>" in html
+    assert "4 nuevas ·" in html
 
 
 def test_missing_deck_is_reported(col):

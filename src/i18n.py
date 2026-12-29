@@ -152,6 +152,15 @@ T.update({
     "Estadísticas y opciones": ("Statistics and options", "Statistiques et options", "Statistiken und Optionen", "Estatísticas e opções"),
 })
 
+T.update({
+    "Recuerdo el día del examen": ("Recall on exam day", "Rappel le jour de l'examen", "Erinnerung am Prüfungstag", "Memória no dia do exame"),
+    "Día más cargado": ("Busiest day", "Jour le plus chargé", "Vollster Tag", "Dia mais carregado"),
+    "%d/%d · %d respuestas": ("%d/%d · %d answers", "%d/%d · %d réponses", "%d/%d · %d Antworten", "%d/%d · %d respostas"),
+    "Aciertos en 30 días": ("Correct in 30 days", "Réussite sur 30 jours", "Richtig in 30 Tagen", "Acertos em 30 dias"),
+    "Sin ver": ("Unseen", "Non vues", "Ungesehen", "Por ver"),
+    "Más flojo": ("Weakest", "Point faible", "Am schwächsten", "Mais fraco"),
+})
+
 _TROZOS = ["Faltan datos todavía.", "Reforzar falladas (7 días)", "Ver falladas", "Más flojo: ", "Examen el ",
            "nuevas hoy", "repasos pendientes", "sin ver", "aciertos 30 días", "visto", "consolidadas", "consolidado",
            "jóvenes", "aprendiendo", "vistas · aciertos en repasos", "media por día estudiado", "días estudiados",
