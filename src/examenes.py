@@ -1,4 +1,4 @@
-"""Exámenes guardados por el usuario y ventana para crearlos, editarlos y borrarlos."""
+"""The user's saved exams and the dialog to create, edit and delete them."""
 from .i18n import tr
 import json
 import os
@@ -6,14 +6,14 @@ from datetime import date, timedelta
 
 RUTA = os.path.join(os.path.dirname(__file__), "user_files", "examenes.json")
 
-CLAVE = "panelExamenes"  # va dentro de la colección, así que AnkiWeb lo sincroniza
+CLAVE = "panelExamenes"  # stored in the collection, so AnkiWeb syncs it
 
 
 def cargar():
     from aqt import mw
     lista = mw.col.get_config(CLAVE, None)
     if lista is None:
-        try:  # exámenes guardados por la versión anterior
+        try:  # exams saved by the previous version
             with open(RUTA, encoding="utf-8") as f:
                 lista = json.load(f)
         except FileNotFoundError:
@@ -27,7 +27,7 @@ def guardar(lista):
 
 
 def leer_dias(texto, hoy, limite):
-    """'1/1, 8/1' -> fechas ISO. Cada día es el primero con ese d/m desde hoy."""
+    """'1/1, 8/1' -> ISO dates. Each one is the next day with that day/month, from today on."""
     dias = []
     for trozo in texto.replace(";", ",").split(","):
         if not trozo.strip():
@@ -38,14 +38,14 @@ def leer_dias(texto, hoy, limite):
             if dia < hoy:
                 dia = date(hoy.year + 1, m, d)
         except ValueError:
-            raise ValueError(tr("No entiendo el día «%s». Escríbelo como 1/1.") % trozo.strip())
+            raise ValueError(tr("No entiendo el día «%s». Escríbelo como 1/1.") % trozo.strip()) from None
         if dia <= limite:
             dias.append(dia.isoformat())
     return dias
 
 
 def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
-    """Crea un examen nuevo, o edita el de la posición indice. Devuelve el diálogo abierto."""
+    """Create an exam, or edit the one at position `indice`. Returns the open dialog."""
     from aqt.qt import (QComboBox, QDate, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                         QLineEdit, QVBoxLayout)
     from aqt.utils import showWarning

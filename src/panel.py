@@ -1,4 +1,4 @@
-"""Genera el HTML del panel de exámenes. No depende de la interfaz de Anki."""
+"""Builds the HTML of the exam panel. Does not depend on the Anki interface."""
 from .i18n import tr
 import html
 from datetime import date, datetime, timedelta
@@ -42,7 +42,7 @@ def _resumen(col, start_ms, today, mazos):
     mes = start_ms - 29 * 86400000
     seg = col.db.scalar("select avg(time)/1000.0 from revlog where id>? and ease>0", mes) or 30
     tree = col.sched.deck_due_tree()
-    # los mazos «(si sobra tiempo)» o «(últimos días)» de un examen son opcionales: no cuentan
+    # an exam's «(si sobra tiempo)» and «(últimos días)» decks are optional: they do not count
     quedan = sum(d.new_count + d.learn_count + d.review_count for d in tree.children
                  if not any(d.name.startswith(m + " (") for m in mazos))
     manana = col.db.scalar("select count() from cards where queue in (2,3) and due=?", col.sched.today + 1)

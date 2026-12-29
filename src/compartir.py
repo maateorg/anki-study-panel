@@ -1,4 +1,4 @@
-"""Tarjeta de progreso para compartir. Se genera en tu equipo; nada se publica solo."""
+"""Shareable progress card. It is drawn on your computer; nothing is ever posted for you."""
 from .i18n import tr
 import os
 from datetime import date, datetime, timedelta

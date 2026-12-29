@@ -1,7 +1,7 @@
-"""Métricas y acciones de la pantalla de un mazo. No depende de la interfaz de Anki."""
+"""Metrics and actions for the deck screen. Does not depend on the Anki interface."""
 from .i18n import dias_semana, tr
 import html
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from .ajustes import cargar, colorear
 from .panel import CSS
@@ -15,7 +15,7 @@ def _ids(col, did):
 
 
 def refuerzo(col, did):
-    """Mazo filtrado con lo fallado en los últimos 7 días. Devuelve su id, o None si no hay nada."""
+    """Filtered deck with the cards failed in the last 7 days. Returns its id, or None if there are none."""
     nombre = col.decks.name(did)
     busqueda = 'deck:"%s" rated:7:1 -is:suspended' % nombre.replace('"', '\\"')
     if not col.find_cards(busqueda):
@@ -50,7 +50,7 @@ def render(col, did, nuevas, aprender, repasos):
     today = date.fromtimestamp(col.sched.day_cutoff - 86400)
     mes = now - 29 * DIA
 
-    # plan de hoy, con el tiempo real medido en este mazo
+    # today's plan, using the time actually measured on this deck
     seg = {t: s for t, s in col.db.all(
         "select r.type=0, avg(r.time)/1000.0 from revlog r join cards c on c.id=r.cid "
         "where r.ease>0 and r.id>? and " + en + " group by 1", mes)}
@@ -70,7 +70,7 @@ def render(col, did, nuevas, aprender, repasos):
     else:
         consejo = tr("Repasos al día. Buen momento para nuevas o ejercicios.")
 
-    # estado de las tarjetas
+    # card states
     nv, ap, jo, ma = col.db.first(
         "select coalesce(sum(type=0),0), coalesce(sum(type in (1,3)),0), coalesce(sum(type=2 and ivl<7),0), "
         "coalesce(sum(type=2 and ivl>=7),0) from cards c where queue!=-1 and " + en)
@@ -78,7 +78,7 @@ def render(col, did, nuevas, aprender, repasos):
     estado = "".join('<span style="width:%.2f%%;background:%s"></span>' % (100 * v / tot, c) for v, c in
                      ((ma, "var(--acc)"), (jo, "var(--soft)"), (ap, "var(--bad)"), (nv, "transparent")))
 
-    # puntos débiles: submazos con peor acierto
+    # weak spots: subdecks with the lowest success rate
     debiles = []
     for d in col.decks.all_names_and_ids():
         if str(d.id) not in ids.strip("()").split(","):
@@ -91,7 +91,7 @@ def render(col, did, nuevas, aprender, repasos):
     debiles = "".join(_line(html.escape(t), "%d%%" % r, "pe-red" if r < ajuste["umbral"] else "")
                       for r, t, n in sorted(debiles)[:5]) or tr('<div class="pe-sub">Faltan datos todavía.</div>')
 
-    # carga de los próximos 7 días
+    # workload for the next 7 days
     carga = []
     for i in range(7):
         cond = "due<=?" if i == 0 else "due=?"
@@ -102,7 +102,7 @@ def render(col, did, nuevas, aprender, repasos):
     barras = "".join('<div><em>%d</em><span style="height:%dpx"></span><small>%s</small></div>'
                      % (n, 4 + 66 * n / alto, tr("Hoy") if d == today else dias_semana()[d.weekday()]) for d, n in carga)
 
-    # a qué hora rindes más (todos los mazos, 90 días)
+    # best time of day (all decks, 90 days)
     franjas = []
     for nombre, a, b in ((tr("Mañana (6–14 h)"), 6, 14), (tr("Tarde (14–21 h)"), 14, 21), (tr("Noche (21–6 h)"), 21, 6)):
         h = "cast(strftime('%H', r.id/1000, 'unixepoch', 'localtime') as integer)"

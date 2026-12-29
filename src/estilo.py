@@ -1,4 +1,4 @@
-"""Aspecto tipo macOS para las pantallas de Anki (no afecta al contenido de las tarjetas)."""
+"""macOS-like look for the Anki screens (card content is not affected)."""
 FONT = 'font-family:-apple-system,"SF Pro Text",Inter,"Segoe UI Variable Text","Segoe UI",sans-serif!important;-webkit-font-smoothing:antialiased;'
 PAGE = """
 body{%s background:#f5f5f7!important;color:#1d1d1f}
@@ -52,7 +52,7 @@ CHROME["ReviewerBottomBar"] = BOTTOM
 
 
 def qss(oscuro):
-    """Ventanas, menús y diálogos (la parte de la aplicación que no es web)."""
+    """Windows, menus and dialogs (the parts of the app that are not web views)."""
     c = dict(bg="#19191b", card="#2c2c2e", ink="#f5f5f7", line="#3a3a3c", hover="#3a3a3c") if oscuro else \
         dict(bg="#f5f5f7", card="#ffffff", ink="#1d1d1f", line="#d2d2d7", hover="#e8e8ed")
     return """
@@ -88,7 +88,7 @@ def css_titulo(titulo):
     texto = titulo.replace("\\", "").replace('"', "'").replace("<", "").replace("\n", " ")
     return 'body::before{content:"%s";display:block;text-align:center}' % texto if texto else ""
 
-# detalles de la pantalla principal y de mazo: fondo liso, sin efectos
+# main and deck screen details: flat background, no effects
 FONDO = "body.nightMode,body.night-mode{background:#19191b!important}"
 PRINCIPAL = """
 body::before{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:22px 0 4px}
@@ -108,10 +108,10 @@ for _k in ("DeckBrowser", "Overview", "TopToolbar", "DeckBrowserBottomBar", "Ove
     CHROME[_k] += FONDO
 CHROME["Reviewer"] += "body.card.nightMode,body.card.night_mode{background-color:#19191b!important}"
 
-# La pantalla de estudio se deja como la trae Anki: estilar la tarjeta daba problemas al redibujar las imágenes
+# The review screen is left as Anki ships it: styling the card broke image redraws
 del CHROME["Reviewer"]
 
-# Estadísticas: mismas superficies, bordes y tipografía que el resto
+# Statistics: same surfaces, borders and typography as the rest
 ESTADISTICAS = """
 :root{--canvas:#f5f5f7!important;--canvas-elevated:#ffffff!important;--border:#d2d2d7!important;--border-subtle:#e3e3e6!important}
 :root.night-mode{--canvas:#19191b!important;--canvas-elevated:#232326!important;--border:#333338!important;--border-subtle:#333338!important}

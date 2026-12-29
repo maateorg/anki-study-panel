@@ -1,4 +1,4 @@
-"""Preferencias del panel. Se guardan en la colección, así que AnkiWeb las sincroniza."""
+"""Panel preferences, stored in the collection so that AnkiWeb syncs them."""
 from .i18n import IDIOMAS, tr
 
 CLAVE = "panelAjustes"
@@ -14,7 +14,7 @@ def cargar(col):
 
 
 def colorear(css, color):
-    """Cambia el color de acento en una hoja de estilos ya generada."""
+    """Replace the accent colour in an already built style sheet."""
     css = css.replace("--soft:#a9c2ee", "--soft:color-mix(in srgb,%s 55%%,#fff)" % color)
     css = css.replace("--soft:#3a5288", "--soft:color-mix(in srgb,%s 55%%,#232326)" % color)
     for azul in ("#2f6fdb", "#5b8def"):

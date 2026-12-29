@@ -1,4 +1,4 @@
-"""Traducciones. El texto en español es la clave; el orden de cada tupla es (en, fr, de, pt)."""
+"""Translations. The Spanish text is the key; each tuple is ordered (en, fr, de, pt)."""
 
 IDIOMAS = [("auto", "Automático"), ("es", "Español"), ("en", "English"), ("fr", "Français"),
            ("de", "Deutsch"), ("pt", "Português")]
@@ -133,7 +133,7 @@ T = {
     "Pomodoro: empezar o pausar": ("Pomodoro: start or pause", "Pomodoro : démarrer ou suspendre", "Pomodoro: starten/anhalten", "Pomodoro: iniciar ou pausar"),
     "Pomodoro: reiniciar": ("Pomodoro: reset", "Pomodoro : réinitialiser", "Pomodoro: zurücksetzen", "Pomodoro: reiniciar"),
 }
-# trozos que aparecen dentro de plantillas HTML
+# fragments that appear inside HTML templates
 _TROZOS = ["Faltan datos todavía.", "Reforzar falladas (7 días)", "Ver falladas", "Más flojo: ", "Examen el ",
            "nuevas hoy", "repasos pendientes", "sin ver", "aciertos 30 días", "visto", "consolidadas", "consolidado",
            "jóvenes", "aprendiendo", "vistas · aciertos en repasos", "media por día estudiado", "días estudiados",

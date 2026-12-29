@@ -1,4 +1,4 @@
-"""Pomodoro en la barra superior: clic para empezar o pausar."""
+"""Pomodoro timer in the top bar: click to start or pause."""
 from .i18n import tr
 import time
 from datetime import date
@@ -7,7 +7,7 @@ CLAVE = "panelPomodoros"
 
 
 class Reloj:
-    """Lógica del temporizador, sin interfaz. Fases: trabajo, corto, largo."""
+    """Timer logic without UI. Phases: trabajo (work), corto (short break), largo (long break)."""
 
     def __init__(self, ahora=time.monotonic):
         self.ahora = ahora
@@ -17,26 +17,26 @@ class Reloj:
         self.fase, self.fin, self.queda, self.hechos = "trabajo", None, None, 0
 
     def alternar(self, ajustes):
-        if self.fin is None:  # empezar o reanudar
+        if self.fin is None:  # start or resume
             self.fin = self.ahora() + (self.queda or self.duracion(ajustes))
             self.queda = None
-        else:  # pausar
+        else:  # pause
             self.queda, self.fin = max(1, self.fin - self.ahora()), None
 
     def duracion(self, ajustes):
         return 60 * ajustes[{"trabajo": "trabajo", "corto": "descanso", "largo": "largo"}[self.fase]]
 
     def avanzar(self, ajustes):
-        """Devuelve la fase que acaba de terminar, o None."""
+        """Return the phase that just ended, or None."""
         if self.fin is None or self.ahora() < self.fin:
             return None
         terminada = self.fase
         if terminada == "trabajo":
             self.hechos += 1
             self.fase = "largo" if self.hechos % 4 == 0 else "corto"
-            self.fin = self.ahora() + self.duracion(ajustes)  # el descanso empieza solo
+            self.fin = self.ahora() + self.duracion(ajustes)  # breaks start on their own
         else:
-            self.fase, self.fin = "trabajo", None  # el siguiente bloque lo empiezas tú
+            self.fase, self.fin = "trabajo", None  # you start the next work block
         return terminada
 
     def texto(self):
