@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Automated tests, linting and packaging in CI.
-- Code comments and documentation in English.
+- File names, code comments and documentation in English.
 - Fixed: "Review mistakes" could pick cards from other decks when the name had `_` or `*`.
 - Fixed: exams now follow their deck when it is renamed.
 - Fixed: 29 February can be used as a rest day.

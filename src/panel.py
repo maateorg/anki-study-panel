@@ -3,8 +3,8 @@ from .i18n import tr
 import html
 from datetime import date, timedelta
 
-from .ajustes import cargar, colorear
-from .examenes import nombre_mazo
+from .settings import cargar, colorear
+from .exams import nombre_mazo
 from .stats import answers_per_day, best_streak, current_streak
 from .stats import today as anki_today
 

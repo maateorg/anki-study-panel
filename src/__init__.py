@@ -6,14 +6,14 @@ from aqt import dialogs, gui_hooks, mw
 from aqt.qt import QAction, qconnect
 from aqt.utils import askUser, tooltip
 
-from .estilo import CHROME, ESTADISTICAS, css_titulo, qss
-from . import ajustes, compartir, examenes, overview, pomodoro
+from .style import CHROME, ESTADISTICAS, css_titulo, qss
+from . import settings, share, exams, overview, pomodoro
 from .panel import render
 
 
 def _on_render(deck_browser, content):
     try:
-        content.stats = render(mw.col, examenes.cargar())
+        content.stats = render(mw.col, exams.cargar())
     except Exception as e:  # a broken panel must never stop Anki from opening
         content.stats = tr("<p>Panel de exámenes: %s</p>") % e + content.stats
 
@@ -26,9 +26,9 @@ def _estilo(web_content, context):
     css = CHROME.get(type(context).__name__)
     if css:
         if type(context).__name__ == "DeckBrowser":
-            css += css_titulo(ajustes.cargar(mw.col)["titulo"])
+            css += css_titulo(settings.cargar(mw.col)["titulo"])
         if mw.col:
-            css = ajustes.colorear(css, ajustes.cargar(mw.col)["color"])
+            css = settings.colorear(css, settings.cargar(mw.col)["color"])
         web_content.head += "<style>%s</style>" % css
 
 
@@ -44,7 +44,7 @@ gui_hooks.style_did_init.append(_estilo_qt)
 
 
 def _titulo(*_):
-    titulo = ajustes.cargar(mw.col)["titulo"] if mw.col else ""
+    titulo = settings.cargar(mw.col)["titulo"] if mw.col else ""
     if titulo:
         mw.setWindowTitle(titulo)
 
@@ -57,7 +57,7 @@ def _redibujar():
 
 
 def _ajustes():
-    ajustes.ventana(mw, mw.col, al_guardar=_redibujar)
+    settings.ventana(mw, mw.col, al_guardar=_redibujar)
 
 
 _accion = QAction(tr("Personalizar panel…"), mw)
@@ -88,21 +88,21 @@ def _refrescar():
 
 def _principal(orden, arg):
     """Buttons on the main screen."""
-    lista = examenes.cargar()
+    lista = exams.cargar()
     i = int(arg) if arg else None
     if i is not None and not 0 <= i < len(lista):
         return _refrescar()
     if orden == "nuevo":
-        examenes.ventana(mw, _mazos(), al_guardar=_refrescar)
+        exams.ventana(mw, _mazos(), al_guardar=_refrescar)
     elif orden == "editar":
-        examenes.ventana(mw, _mazos(), i, al_guardar=_refrescar)
+        exams.ventana(mw, _mazos(), i, al_guardar=_refrescar)
     elif orden == "borrar":
         if askUser(tr("¿Borrar el examen «%s»? Tus tarjetas no se tocan.") % lista[i]["nombre"]):
             del lista[i]
-            examenes.guardar(lista)
+            exams.guardar(lista)
             _refrescar()
     elif orden == "estudiar":
-        did = mw.col.decks.id_for_name(examenes.nombre_mazo(mw.col, lista[i]))
+        did = mw.col.decks.id_for_name(exams.nombre_mazo(mw.col, lista[i]))
         if did:
             mw.col.decks.select(did)
             mw.moveToState("overview")
@@ -111,7 +111,7 @@ def _principal(orden, arg):
     elif orden == "ajustes":
         _ajustes()
     elif orden == "compartir":
-        compartir.ventana(mw, mw.col)
+        share.ventana(mw, mw.col)
     elif orden == "tarjeta":
         mw.onAddCard()
     elif orden == "mazo":
@@ -160,4 +160,4 @@ def _estilo_estadisticas(webview):
 gui_hooks.webview_did_inject_style_into_page.append(_estilo_estadisticas)
 
 
-reloj = pomodoro.instalar(ajustes.cargar)
+reloj = pomodoro.instalar(settings.cargar)

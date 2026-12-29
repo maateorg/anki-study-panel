@@ -9,7 +9,7 @@ from aqt.qt import (QApplication, QColor, QDesktopServices, QDialog, QFont, QHBo
                     QVBoxLayout)
 from aqt.utils import tooltip
 
-from .ajustes import cargar
+from .settings import cargar
 from .stats import answers_per_day, current_streak, today
 
 
