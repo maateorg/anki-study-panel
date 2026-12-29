@@ -13,6 +13,8 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net): what is 
 | | |
 |---|---|
 | **Exam countdowns** | Pick a deck and a date; the daily number of new cards is worked out for you, with rest days. |
+| **Exam forecast** | With FSRS enabled, how much you will remember on exam day; and the review load until then. |
+| **Weekly rest and calendar** | Rest on the weekdays you choose and export your exams as `.ics`. |
 | **Today at a glance** | Minutes left, time studied, success rate against your 30-day average, streak. |
 | **Deck screen** | Today's plan with time estimate, weak spots, best time of day, 7-day forecast, deck mastery. |
 | **Review mistakes** | One click builds a filtered deck with the cards you failed in the last 7 days. |
@@ -36,7 +38,8 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net): what is 
 - Desktop only: add-ons do not run on AnkiDroid or AnkiMobile. Tested on Anki 26.09.5 for Windows.
 - Exams and settings are stored in your collection, so AnkiWeb syncs them.
 - Rest days are typed as day/month (`1/1, 6/1`).
-- Top-level decks named after an exam deck with a suffix, such as `Biology (extra)`, count as optional and are left out of the pending total.
+- A top-level deck such as `Biology (extra)` next to the exam deck `Biology` counts as optional. The suffixes are configurable.
+- The forecast is an estimate: recall assumes no more reviews, and the load assumes every answer is correct.
 - Add-ons that restyle Anki (themes, other dashboards) may clash; disable them if something looks off.
 - Nothing is sent anywhere. The share buttons only open your browser when you click them.
 

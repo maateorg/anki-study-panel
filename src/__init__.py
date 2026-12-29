@@ -3,11 +3,11 @@ from .i18n import tr
 import json
 
 from aqt import dialogs, gui_hooks, mw
-from aqt.qt import QAction, qconnect
+from aqt.qt import QAction, QFileDialog, qconnect
 from aqt.utils import askUser, tooltip
 
 from .style import CHROME, ESTADISTICAS, css_titulo, qss
-from . import settings, share, exams, overview, pomodoro
+from . import ics, settings, share, exams, overview, pomodoro
 from .panel import render
 
 
@@ -86,6 +86,14 @@ def _refrescar():
     mw.deckBrowser.refresh()
 
 
+def _exportar_calendario(lista):
+    ruta, _ = QFileDialog.getSaveFileName(mw, tr("Exportar calendario"), "exams.ics", "iCalendar (*.ics)")
+    if ruta:
+        with open(ruta, "w", encoding="utf-8", newline="") as f:
+            f.write(ics.calendar(lista, tr("Acabar las nuevas")))
+        tooltip(tr("Guardada en %s") % ruta)
+
+
 def _principal(orden, arg):
     """Buttons on the main screen."""
     lista = exams.cargar()
@@ -110,6 +118,8 @@ def _principal(orden, arg):
             tooltip(tr("No encuentro el mazo «%s»") % lista[i]["mazo"])
     elif orden == "ajustes":
         _ajustes()
+    elif orden == "calendario":
+        _exportar_calendario(lista)
     elif orden == "compartir":
         share.ventana(mw, mw.col)
     elif orden == "tarjeta":
@@ -122,7 +132,7 @@ def _principal(orden, arg):
 
 def _on_js(handled, message, context):
     orden, _, arg = message[3:].partition(":") if message.startswith("pe:") else ("", "", "")
-    if orden in ("nuevo", "editar", "borrar", "estudiar", "tarjeta", "mazo", "compartir", "ajustes") or (
+    if orden in ("nuevo", "editar", "borrar", "estudiar", "tarjeta", "mazo", "compartir", "ajustes", "calendario") or (
             orden == "explorar" and type(context).__name__ == "DeckBrowser"):
         _principal(orden, arg)
         return (True, None)

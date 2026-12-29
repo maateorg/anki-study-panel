@@ -5,12 +5,18 @@ CLAVE = "panelAjustes"
 COLORES = [("Azul", "#5b8def"), ("Verde", "#3f9e6e"), ("Violeta", "#8b72d9"), ("Naranja", "#c9772f"),
            ("Rosa", "#c65b84"), ("Gris", "#7d7f87")]
 BLOQUES = [("resumen", "Resumen de hoy"), ("examenes", "Exámenes"), ("actividad", "Actividad (mapa de calor)"),
-           ("temas", "Avance por temas"), ("mazo", "Métricas al entrar en un mazo")]
-PREDETERMINADOS = dict(idioma="auto", titulo="", color="#5b8def", trabajo=25, descanso=5, largo=15, umbral=70, **{k: True for k, _ in BLOQUES})
+           ("temas", "Avance por temas"), ("mazo", "Métricas al entrar en un mazo"), ("prediccion", "Predicción del examen")]
+PREDETERMINADOS = dict(idioma="auto", titulo="", color="#5b8def", trabajo=25, descanso=5, largo=15, umbral=70, opcionales="si sobra tiempo, últimos días, extra",
+                       agrupar="Teoría, Demostraciones", **{k: True for k, _ in BLOQUES})
 
 
 def cargar(col):
     return dict(PREDETERMINADOS, **(col.get_config(CLAVE, None) or {}))
+
+
+def lista(texto):
+    """'a, b' -> ['a', 'b']"""
+    return [parte.strip() for parte in texto.split(",") if parte.strip()]
 
 
 def colorear(css, color):
@@ -69,6 +75,8 @@ def ventana(parent, col, al_guardar=lambda: None):
     for codigo, nombre in IDIOMAS:
         idioma.addItem(tr(nombre) if codigo == "auto" else nombre, codigo)
     idioma.setCurrentIndex(max(0, idioma.findData(actual["idioma"])))
+    opcionales = QLineEdit(actual["opcionales"])
+    agrupar = QLineEdit(actual["agrupar"])
     marcas = {}
     form = QFormLayout()
     form.setVerticalSpacing(10)
@@ -79,6 +87,8 @@ def ventana(parent, col, al_guardar=lambda: None):
     form.addRow(tr("Pomodoro: descanso corto"), tiempos["descanso"])
     form.addRow(tr("Pomodoro: descanso largo (cada 4)"), tiempos["largo"])
     form.addRow(tr("Marcar en rojo por debajo de"), umbral)
+    form.addRow(tr("Sufijos de mazos opcionales"), opcionales)
+    form.addRow(tr("Submazos que se agrupan con su tema"), agrupar)
     for k, (clave, texto) in enumerate(BLOQUES):
         marcas[clave] = QCheckBox(tr(texto))
         marcas[clave].setChecked(actual[clave])
@@ -92,14 +102,14 @@ def ventana(parent, col, al_guardar=lambda: None):
 
     def aceptar():
         nuevo = dict(idioma=idioma.currentData(), titulo=titulo.text().strip(), color=color.currentData(), **{k: w.value() for k, w in tiempos.items()},
-                     umbral=umbral.value(), **{k: m.isChecked() for k, m in marcas.items()})
+                     umbral=umbral.value(), opcionales=opcionales.text().strip(), agrupar=agrupar.text().strip(), **{k: m.isChecked() for k, m in marcas.items()})
         col.set_config(CLAVE, nuevo)
         dlg.accept()
         al_guardar()
 
     botones.accepted.connect(aceptar)
     botones.rejected.connect(dlg.reject)
-    dlg.campos = dict(idioma=idioma, titulo=titulo, color=color, elegir=elegir, **marcas)
+    dlg.campos = dict(idioma=idioma, titulo=titulo, color=color, elegir=elegir, opcionales=opcionales, agrupar=agrupar, **marcas)
     dlg.aceptar = aceptar
     dlg.open()
     return dlg

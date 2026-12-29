@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New: predicted recall on exam day, from FSRS, with the weakest topic.
+- New: estimated review load until each exam, with a warning on peaks.
+- New: weekly rest days.
+- New: export exams to a calendar (`.ics`).
+- New: optional-deck suffixes and grouped subdecks can be configured.
 - Automated tests, linting and packaging in CI.
 - File names, code comments and documentation in English.
 - Fixed: "Review mistakes" could pick cards from other decks when the name had `_` or `*`.
