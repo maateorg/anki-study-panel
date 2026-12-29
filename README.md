@@ -6,7 +6,7 @@
 
 A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows only what you need to do today; details and statistics stay folded until you open them.
 
-![Main screen](screenshots/1-main-screen.png)
+![Main screen](screenshots/main-unfolded.png)
 
 ## Features
 
