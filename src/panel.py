@@ -1,9 +1,12 @@
 """Builds the HTML of the exam panel. Does not depend on the Anki interface."""
 from .i18n import tr
 import html
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from .ajustes import cargar, colorear
+from .examenes import nombre_mazo
+from .stats import answers_per_day, best_streak, current_streak
+from .stats import today as anki_today
 
 def _decks(col, root):
     return [(d.id, d.name) for d in col.decks.all_names_and_ids()
@@ -49,11 +52,7 @@ def _resumen(col, start_ms, today, mazos):
     hoy, _ = _acierto(col, "r.id>?", start_ms)
     antes, _ = _acierto(col, "r.id>? and r.id<=?", mes, start_ms)
     ref = tr("sin referencia") if antes is None else tr("media de 30 días: %d%%") % antes
-    rollover = datetime.fromtimestamp(col.sched.day_cutoff).hour
-    dias = {date.fromtimestamp(r / 1000 - rollover * 3600) for (r,) in col.db.all("select id from revlog where ease>0")}
-    racha, d = 0, today if today in dias else today - timedelta(1)
-    while d in dias:
-        racha, d = racha + 1, d - timedelta(1)
+    racha = current_streak(answers_per_day(col), today)
     datos = ((tr("Pendiente hoy"), "%d min" % round(quedan * seg / 60), tr("%d tarjetas, sin contar opcionales") % quedan),
              (tr("Estudiado hoy"), "%d min" % round(ms / 60000), tr("%d respuestas") % n),
              (tr("Aciertos hoy"), "–" if hoy is None else "%d%%" % hoy, ref),
@@ -152,11 +151,7 @@ def _topics(col, root, title, umbral):
 
 
 def _heat(col, today):
-    rollover = datetime.fromtimestamp(col.sched.day_cutoff).hour
-    days = {}
-    for (rid,) in col.db.all("select id from revlog where ease>0"):
-        d = date.fromtimestamp(rid / 1000 - rollover * 3600)
-        days[d] = days.get(d, 0) + 1
+    days = answers_per_day(col)
     if not days:
         return ""
     first = today - timedelta(today.weekday() + 7 * 38)
@@ -166,15 +161,7 @@ def _heat(col, today):
         n = days.get(d, 0)
         level = 0 if not n else 1 if n < 40 else 2 if n < 90 else 3 if n < 150 else 4
         cells.append('<i class="h%d" title="%d/%d/%d: %d"></i>' % (level, d.day, d.month, d.year, n))
-    cur = 0
-    d = today if today in days else today - timedelta(1)
-    while d in days:
-        cur, d = cur + 1, d - timedelta(1)
-    best = run = 0
-    prev = None
-    for d in sorted(days):
-        run = run + 1 if prev and (d - prev).days == 1 else 1
-        best, prev = max(best, run), d
+    cur, best = current_streak(days, today), best_streak(days)
     foot = "".join("<div><b>%s</b><span>%s</span></div>" % x for x in (
         (cur, tr("racha actual")), (best, tr("mejor racha")), (round(sum(days.values()) / len(days)), tr("media por día estudiado")),
         ("%d%%" % round(100 * len(days) / ((today - min(days)).days + 1)), tr("días estudiados"))))
@@ -225,7 +212,8 @@ CSS = """<style>
 def render(col, examenes):
     a = cargar(col)
     start_ms = (col.sched.day_cutoff - 86400) * 1000
-    today = date.fromtimestamp(col.sched.day_cutoff - 86400)
+    today = anki_today(col)
+    examenes = [dict(e, mazo=nombre_mazo(col, e)) for e in examenes]  # follow renamed decks
     orden = sorted(range(len(examenes)), key=lambda i: examenes[i]["fecha"])
     exams = "".join(_exam(col, today, start_ms, i, examenes[i]) for i in orden)
     barra = ('<div class="pe-actions">' + _boton("nuevo", tr("Añadir examen"), "pe-main")

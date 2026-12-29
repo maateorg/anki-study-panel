@@ -102,10 +102,12 @@ def _principal(orden, arg):
             examenes.guardar(lista)
             _refrescar()
     elif orden == "estudiar":
-        did = mw.col.decks.id_for_name(lista[i]["mazo"])
+        did = mw.col.decks.id_for_name(examenes.nombre_mazo(mw.col, lista[i]))
         if did:
             mw.col.decks.select(did)
             mw.moveToState("overview")
+        else:
+            tooltip(tr("No encuentro el mazo «%s»") % lista[i]["mazo"])
     elif orden == "ajustes":
         _ajustes()
     elif orden == "compartir":
@@ -140,7 +142,7 @@ def _on_js(handled, message, context):
     if message == "pe:explorar":
         nombre = mw.col.decks.name(mw.col.decks.get_current_id())
         browser = dialogs.open("Browser", mw)
-        browser.search_for('deck:"%s" rated:7:1' % nombre.replace('"', '\\"'))
+        browser.search_for(overview.buscar_mazo(nombre) + " rated:7:1")
         return (True, None)
     return handled
 

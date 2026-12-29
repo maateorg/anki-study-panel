@@ -36,6 +36,7 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net): what is 
 - Desktop only: add-ons do not run on AnkiDroid or AnkiMobile. Tested on Anki 26.09.5 for Windows.
 - Exams and settings are stored in your collection, so AnkiWeb syncs them.
 - Rest days are typed as day/month (`1/1, 6/1`).
+- Top-level decks named after an exam deck with a suffix, such as `Biology (extra)`, count as optional and are left out of the pending total.
 - Add-ons that restyle Anki (themes, other dashboards) may clash; disable them if something looks off.
 - Nothing is sent anywhere. The share buttons only open your browser when you click them.
 

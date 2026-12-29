@@ -20,6 +20,7 @@ To try your changes, run `python scripts/build.py` and install `study-panel.anki
 | `src/panel.py` | Main screen |
 | `src/overview.py` | Deck screen and mistake review |
 | `src/examenes.py` | Exams and rest days |
+| `src/stats.py` | Review history and streaks |
 | `src/pomodoro.py` | Pomodoro timer |
 | `src/compartir.py` | Share card |
 | `src/ajustes.py` | Settings |

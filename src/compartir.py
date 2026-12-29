@@ -1,7 +1,7 @@
 """Shareable progress card. It is drawn on your computer; nothing is ever posted for you."""
 from .i18n import tr
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from urllib.parse import quote
 
 from aqt.qt import (QApplication, QColor, QDesktopServices, QDialog, QFont, QHBoxLayout, QImage, QLabel,
@@ -10,19 +10,13 @@ from aqt.qt import (QApplication, QColor, QDesktopServices, QDialog, QFont, QHBo
 from aqt.utils import tooltip
 
 from .ajustes import cargar
+from .stats import answers_per_day, current_streak, today
 
 
 def datos(col):
-    rollover = datetime.fromtimestamp(col.sched.day_cutoff).hour
-    hoy = date.fromtimestamp(col.sched.day_cutoff - 86400)
-    dias = {}
-    for (rid,) in col.db.all("select id from revlog where ease>0"):
-        d = date.fromtimestamp(rid / 1000 - rollover * 3600)
-        dias[d] = dias.get(d, 0) + 1
-    racha = 0
-    d = hoy if hoy in dias else hoy - timedelta(1)
-    while d in dias:
-        racha, d = racha + 1, d - timedelta(1)
+    hoy = today(col)
+    dias = answers_per_day(col)
+    racha = current_streak(dias, hoy)
     ok, n = col.db.first("select coalesce(sum(ease>1),0), count() from revlog where ease>0 and id>?",
                          (col.sched.day_cutoff - 30 * 86400) * 1000)
     return dict(titulo=cargar(col)["titulo"] or tr("Mi progreso en Anki"), color=cargar(col)["color"], hoy=hoy, dias=dias, racha=racha, respuestas=sum(dias.values()), mes=n,

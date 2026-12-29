@@ -14,14 +14,25 @@ def _ids(col, did):
     return "(%s)" % ",".join(str(i) for i in col.decks.deck_and_child_ids(did))
 
 
+def buscar_mazo(nombre):
+    """Search for exactly this deck: `*` and `_` are wildcards in Anki searches."""
+    for c in '\\"*_':
+        nombre = nombre.replace(c, "\\" + c)
+    return 'deck:"%s"' % nombre
+
+
 def refuerzo(col, did):
     """Filtered deck with the cards failed in the last 7 days. Returns its id, or None if there are none."""
     nombre = col.decks.name(did)
-    busqueda = 'deck:"%s" rated:7:1 -is:suspended' % nombre.replace('"', '\\"')
+    busqueda = buscar_mazo(nombre) + " rated:7:1 -is:suspended"
     if not col.find_cards(busqueda):
         return None
     final = tr("Refuerzo · ") + nombre.split("::")[-1]
-    deck = col.sched.get_or_create_filtered_deck(col.decks.id_for_name(final) or 0)
+    existente = col.decks.id_for_name(final)
+    if existente and not col.decks.is_filtered(existente):  # a normal deck already uses the name
+        final += " (2)"
+        existente = col.decks.id_for_name(final)
+    deck = col.sched.get_or_create_filtered_deck(existente or 0)
     deck.name = final
     del deck.config.search_terms[1:]
     deck.config.search_terms[0].search = busqueda
@@ -66,7 +77,7 @@ def render(col, did, nuevas, aprender, repasos):
     elif repasos > 60:
         consejo = tr("Hay muchos repasos acumulados: hazlos primero, en bloques de 25 minutos.")
     elif repasos or aprender:
-        consejo = tr("Empieza por los repasos y contesta antes de destapar. Las demostraciones, por escrito.")
+        consejo = tr("Empieza por los repasos y contesta antes de destapar.")
     else:
         consejo = tr("Repasos al día. Buen momento para nuevas o ejercicios.")
 

@@ -26,6 +26,24 @@ def guardar(lista):
     mw.col.set_config(CLAVE, lista)
 
 
+def _proximo(hoy, mes, dia):
+    """Next date with that day and month. Looks ahead far enough to find a 29 February."""
+    for year in range(hoy.year, hoy.year + 5):
+        try:
+            fecha = date(year, mes, dia)
+        except ValueError:
+            continue
+        if fecha >= hoy:
+            return fecha
+    raise ValueError("no such date")
+
+
+def nombre_mazo(col, examen):
+    """Current name of the exam's deck: exams remember the deck id, so renaming it is safe."""
+    did = examen.get("did")
+    return (col.decks.name_if_exists(did) if did else None) or examen["mazo"]
+
+
 def leer_dias(texto, hoy, limite):
     """'1/1, 8/1' -> ISO dates. Each one is the next day with that day/month, from today on."""
     dias = []
@@ -34,9 +52,7 @@ def leer_dias(texto, hoy, limite):
             continue
         try:
             d, m = (int(x) for x in trozo.strip().split("/")[:2])
-            dia = date(hoy.year, m, d)
-            if dia < hoy:
-                dia = date(hoy.year + 1, m, d)
+            dia = _proximo(hoy, m, d)
         except ValueError:
             raise ValueError(tr("No entiendo el día «%s». Escríbelo como 1/1.") % trozo.strip()) from None
         if dia <= limite:
@@ -48,10 +64,13 @@ def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
     """Create an exam, or edit the one at position `indice`. Returns the open dialog."""
     from aqt.qt import (QComboBox, QDate, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                         QLineEdit, QVBoxLayout)
+    from aqt import mw
     from aqt.utils import showWarning
 
     lista = cargar()
     actual = lista[indice] if indice is not None else None
+    if actual:
+        actual["mazo"] = nombre_mazo(mw.col, actual)
     hoy = date.today()
     q = lambda d: QDate(d.year, d.month, d.day)
 
@@ -105,6 +124,7 @@ def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
         except ValueError as e:
             return showWarning(str(e), parent=dlg)
         nuevo = {"nombre": nombre.text().strip() or mazo.currentText(), "mazo": mazo.currentText(),
+                 "did": mw.col.decks.id_for_name(mazo.currentText()),
                  "fecha": f.isoformat(), "objetivo": o.isoformat(), "descansos": dias}
         if actual:
             lista[indice] = nuevo
