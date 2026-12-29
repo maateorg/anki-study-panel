@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1 - 2026-12-29
 
 - New: predicted recall on exam day, from FSRS, with the weakest topic.
 - New: estimated review load until each exam, with a warning on peaks.
