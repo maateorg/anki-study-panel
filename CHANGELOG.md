@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2 - 2026-12-29
 
 - Simpler main screen: today's work per exam, with details and statistics folded away.
 - Shorter exam details: only the figures not already on the card.

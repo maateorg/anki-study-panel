@@ -27,6 +27,22 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows
 |---|---|---|
 | ![Deck screen](screenshots/2-deck-screen.png) | ![Settings](screenshots/3-settings.png) | ![Share card](screenshots/4-share.png) |
 
+## Unfolded
+
+The home screen stays short. Everything else is one click away.
+
+**Exam details** – under *More detail*.
+
+![Exam details](screenshots/5-exam-details.png)
+
+**Statistics and options** – activity, progress by topic and the less used buttons.
+
+![Statistics and options](screenshots/6-statistics.png)
+
+**Deck screen** – performance, mastery, weak spots and the next seven days.
+
+![Deck details](screenshots/7-deck-details.png)
+
 ## Install
 
 1. Download `study-panel.ankiaddon` from the [latest release](https://github.com/maateorg/anki-study-panel/releases/latest).
