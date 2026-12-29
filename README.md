@@ -29,15 +29,7 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows
 
 ## Unfolded
 
-The home screen stays short. Everything else is one click away.
-
-**Exam details** – under *More detail*.
-
-![Exam details](screenshots/5-exam-details.png)
-
-**Statistics and options** – activity, progress by topic and the less used buttons.
-
-![Statistics and options](screenshots/6-statistics.png)
+The home screen stays short: details and statistics open with one click. The main screenshot shows them all open.
 
 **Deck screen** – performance, mastery, weak spots and the next seven days.
 
