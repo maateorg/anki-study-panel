@@ -22,7 +22,7 @@ A calm, exam-oriented home screen for Anki: what is left today, how you are doin
 
 ## Install
 
-1. Download `panel-estudio.ankiaddon` from the Releases page.
+1. Download `study-panel.ankiaddon` from the Releases page.
 2. In Anki: **Tools → Add-ons → Install from file**.
 3. Restart Anki.
 
