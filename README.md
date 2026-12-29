@@ -47,7 +47,7 @@ The home screen stays short: details and statistics open with one click. The mai
 - Exams and settings are stored in your collection, so AnkiWeb syncs them.
 - Rest days are typed as day/month (`1/1, 6/1`).
 - A top-level deck such as `Biology (extra)` next to the exam deck `Biology` counts as optional. The suffixes are configurable.
-- The forecast is an estimate: recall assumes no more reviews, and the load assumes every answer is correct.
+- The forecast is an estimate: recall assumes no more reviews. With FSRS, the load is a Monte Carlo simulation where reviews fail as often as the forgetting curve predicts; without it, every answer is assumed correct.
 - Add-ons that restyle Anki (themes, other dashboards) may clash; disable them if something looks off.
 - Nothing is sent anywhere. The share buttons only open your browser when you click them.
 

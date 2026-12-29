@@ -2,16 +2,16 @@ import json
 from datetime import date, timedelta
 
 import pytest
-from addon import forecast, ics, panel
+from addon import forecast, fsrs, ics, panel
 from addon.exams import es_descanso
 
 from test_panel import add_cards, answer_one
 
 
 def test_recall_is_90_percent_after_one_stability():
-    assert forecast.retrievability(10, 0.2, 10) == pytest.approx(0.9)
-    assert forecast.retrievability(10, 0.2, 0) == 1
-    assert forecast.retrievability(10, 0.2, 100) < 0.9
+    assert fsrs.retrievability(10, 0.2, 10) == pytest.approx(0.9)
+    assert fsrs.retrievability(10, 0.2, 0) == 1
+    assert fsrs.retrievability(10, 0.2, 100) < 0.9
 
 
 def test_our_curve_matches_the_one_anki_uses(col):
@@ -20,7 +20,7 @@ def test_our_curve_matches_the_one_anki_uses(col):
     answer_one(col, did, 4)
     (cid,) = col.find_cards("")
     data = json.loads(col.db.scalar("select data from cards"))
-    days = (col.card_stats_data(cid).fsrs_retrievability, forecast.retrievability(data["s"], data["decay"], 0))
+    days = (col.card_stats_data(cid).fsrs_retrievability, fsrs.retrievability(data["s"], data["decay"], 0))
     assert days[0] == pytest.approx(days[1], abs=0.01)
 
 
