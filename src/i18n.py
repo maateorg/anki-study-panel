@@ -145,6 +145,13 @@ T = {
     'Acabar las nuevas': ('Finish new cards', 'Finir les nouvelles', 'Neue Karten abschließen', 'Acabar as novas'),
 }
 # fragments that appear inside HTML templates
+T.update({
+    "%d nuevas · %d repasos · %d min": ("%d new · %d reviews · %d min", "%d nouvelles · %d révisions · %d min",
+                                        "%d neue · %d Wiederholungen · %d min", "%d novos · %d revisões · %d min"),
+    "Más detalle": ("More detail", "Plus de détails", "Mehr Details", "Mais detalhes"),
+    "Estadísticas y opciones": ("Statistics and options", "Statistiques et options", "Statistiken und Optionen", "Estatísticas e opções"),
+})
+
 _TROZOS = ["Faltan datos todavía.", "Reforzar falladas (7 días)", "Ver falladas", "Más flojo: ", "Examen el ",
            "nuevas hoy", "repasos pendientes", "sin ver", "aciertos 30 días", "visto", "consolidadas", "consolidado",
            "jóvenes", "aprendiendo", "vistas · aciertos en repasos", "media por día estudiado", "días estudiados",

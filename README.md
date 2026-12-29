@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/maateorg/anki-study-panel)](https://github.com/maateorg/anki-study-panel/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net): what is left today, how you are doing, and where you are weakest.
+A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows only what you need to do today; details and statistics stay folded until you open them.
 
 ![Main screen](screenshots/1-main-screen.png)
 

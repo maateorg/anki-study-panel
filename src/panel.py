@@ -64,17 +64,24 @@ def _resumen(col, start_ms, today, mazos, sufijos):
              (tr("Estudiado hoy"), "%d min" % round(ms / 60000), tr("%d respuestas") % n),
              (tr("Aciertos hoy"), "–" if hoy is None else "%d%%" % hoy, ref),
              (tr("Racha"), "%d %s" % (racha, tr("día") if racha == 1 else tr("días")), tr("mañana vencen %d") % manana))
-    return '<div class="pe-card pe-sum">%s</div>' % "".join(
-        "<div><span>%s</span><b>%s</b><small>%s</small></div>" % x for x in datos)
+    return '<div class="pe-top">%s</div>' % "".join(
+        '<span title="%s">%s <b>%s</b></span>' % (detail, label, value) for label, value, detail in datos)
 
 
 def _boton(orden, texto, clase=""):
     return '<a href=# class="%s" onclick="pycmd(\'pe:%s\');return false">%s</a>' % (clase, orden, texto)
 
 
-def _acciones(i):
-    return ('<div class="pe-mini">%s%s%s</div>' % (_boton("estudiar:%d" % i, tr("Estudiar")),
-            _boton("editar:%d" % i, tr("Editar")), _boton("borrar:%d" % i, tr("Borrar"))))
+def _fold(title, content):
+    return '<details class="pe-fold"><summary>%s</summary>%s</details>' % (title, content)
+
+
+def _acciones(i, detail=""):
+    """Study button, and a fold with the details and the rarely used buttons."""
+    manage = '<div class="pe-mini pe-manage">%s%s</div>' % (
+        _boton("editar:%d" % i, tr("Editar")), _boton("borrar:%d" % i, tr("Borrar")))
+    return ('<div class="pe-mini">%s</div>' % _boton("estudiar:%d" % i, tr("Estudiar"))
+            + (detail + manage if not detail else detail.replace("</details>", manage + "</details>")))
 
 
 def _forecast(col, today, start_ms, ids, root, exam, days, goal):
@@ -134,7 +141,7 @@ def _exam(col, today, start_ms, i, e, prediccion=True):
     elif done >= goal or not pending:
         state = tr("Objetivo de nuevas cumplido")
     else:
-        state = tr("Faltan %d nuevas hoy") % (goal - done)
+        state = ""  # the line below already says how many are left
     seg = col.db.scalar("select avg(r.time)/1000.0 from revlog r join cards c on c.id=r.cid where r.ease>0 and r.id>? "
                         "and (case when c.odid then c.odid else c.did end) in %s" % _in(ids), start_ms - 29 * 86400000) or 40
     minutos = round((max(0, goal - done) * 2 + due) * seg / 60)
@@ -147,16 +154,20 @@ def _exam(col, today, start_ms, i, e, prediccion=True):
     extra = tr("Hoy te quedan unos %d min") % minutos
     if flojo:
         extra += tr("<br>Más flojo: %s (%d%%)") % (html.escape(flojo[1]), flojo[0])
-    return tr("""<div class="pe-card">
+    detail = tr("""<div class="pe-kpis"><div><b>%d/%d</b><span>nuevas hoy</span></div><div><b>%d</b><span>repasos pendientes</span></div>
+<div><b>%d</b><span>sin ver</span></div><div><b>%s</b><span>aciertos 30 días</span></div></div>
+<div class="pe-sub">%d%% visto · %d%% consolidado</div><div class="pe-note">%s</div>%s""") % (
+        done, goal, due, pending, ("%d%%" % round(100 * ok / n)) if n else "–",
+        100 * seen // max(1, total), 100 * solid // max(1, total), extra,
+        _forecast(col, today, start_ms, ids, root, exam, days, -(-pending // max(1, len(days)))) if prediccion else "")
+    todo = tr("%d nuevas · %d repasos · %d min") % (max(0, goal - done), due, minutos)
+    card = tr("""<div class="pe-card">
 <div class="pe-head"><div><div class="pe-title">%s</div><div class="pe-sub">Examen el %d/%d · %s</div></div>
 <div class="pe-days"><b>%d</b><span>%s</span></div></div>
-<div class="pe-kpis"><div><b>%d/%d</b><span>nuevas hoy</span></div><div><b>%d</b><span>repasos pendientes</span></div>
-<div><b>%d</b><span>sin ver</span></div><div><b>%s</b><span>aciertos 30 días</span></div></div>
-%s<div class="pe-sub">%d%% visto · %d%% consolidado</div><div class="pe-note">%s</div>%s%s</div>""") % (
+<div class="pe-todo">%s</div>%s%s</div>""") % (
         html.escape(name), exam.day, exam.month, state, left, tr("día") if left == 1 else tr("días"),
-        done, goal, due, pending, ("%d%%" % round(100 * ok / n)) if n else "–",
-        _bar(seen, solid, total), 100 * seen // max(1, total), 100 * solid // max(1, total), extra,
-        _forecast(col, today, start_ms, ids, root, exam, days, -(-pending // max(1, len(days)))) if prediccion else "", _acciones(i))
+        todo, _bar(seen, solid, total), _acciones(i, _fold(tr("Más detalle"), detail)))
+    return card.replace(" · </div>", "</div>")  # no state to show: drop the separator
 
 
 def _topics(col, root, title, umbral, agrupar):
@@ -242,6 +253,14 @@ CSS = """<style>
 .pe-actions a.pe-main,.pe-mini a:first-child{background:var(--acc);border-color:var(--acc);color:#fff}
 .pe-mini{display:flex;gap:8px;margin-top:14px}
 .pe-mini a:last-child{margin-left:auto;border-color:transparent;background:transparent;color:var(--mute)}
+.pe-top{display:flex;justify-content:center;flex-wrap:wrap;gap:24px;font-size:12px;color:var(--mute)}
+.pe-top b{color:var(--ink);font-weight:600}
+.pe-todo{font-size:16px;font-weight:600;margin:14px 0 10px}
+.pe-fold summary{cursor:pointer;font-size:12px;color:var(--mute);margin-top:12px;list-style:none;text-align:center}
+.pe-fold summary:hover{color:var(--ink)}
+.pe>.pe-fold>*+*{margin-top:12px}
+.pe-mini a:only-child{flex:1;text-align:center;margin:0;background:var(--acc);border-color:var(--acc);color:#fff}
+.pe-mini.pe-manage a:first-child{background:var(--card);border-color:var(--line);color:var(--ink)}
 </style>"""
 
 
@@ -252,14 +271,13 @@ def render(col, examenes):
     examenes = [dict(e, mazo=nombre_mazo(col, e)) for e in examenes]  # follow renamed decks
     orden = sorted(range(len(examenes)), key=lambda i: examenes[i]["fecha"])
     exams = "".join(_exam(col, today, start_ms, i, examenes[i], a["prediccion"]) for i in orden)
-    barra = ('<div class="pe-actions">' + _boton("nuevo", tr("Añadir examen"), "pe-main")
-             + _boton("tarjeta", tr("Añadir tarjeta")) + _boton("mazo", tr("Crear mazo"))
-             + _boton("explorar", tr("Explorar tarjetas"))
+    barra = ('<div class="pe-actions">' + _boton("nuevo", tr("Añadir examen"))
              + (_boton("calendario", tr("Exportar calendario")) if examenes else "")
              + _boton("compartir", tr("Compartir")) + _boton("ajustes", tr("Personalizar")) + "</div>")
     temas = "".join(_topics(col, m, html.escape(m) + tr(" por temas"), a["umbral"], lista(a["agrupar"]))
                     for m in dict.fromkeys(examenes[i]["mazo"] for i in orden))
-    partes = [_resumen(col, start_ms, today, [e["mazo"] for e in examenes], lista(a["opcionales"])) if a["resumen"] else "", barra,
+    extras = (_heat(col, today) if a["actividad"] else "") + (temas if a["temas"] else "")
+    partes = [_resumen(col, start_ms, today, [e["mazo"] for e in examenes], lista(a["opcionales"])) if a["resumen"] else "",
               '<div class="pe-grid">' + exams + "</div>" if exams and a["examenes"] else "",
-              _heat(col, today) if a["actividad"] else "", temas if a["temas"] else ""]
+              _fold(tr("Estadísticas y opciones"), extras + barra)]
     return colorear(CSS, a["color"]) + '<div class="pe">' + "".join(partes) + "</div>"

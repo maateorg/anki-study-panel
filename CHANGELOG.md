@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Simpler main screen: today's work per exam, with details and statistics folded away.
+
 ## 1.1 - 2026-12-29
 
 - New: predicted recall on exam day, from FSRS, with the weakest topic.

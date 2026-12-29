@@ -4,7 +4,7 @@ import html
 from datetime import date, timedelta
 
 from .settings import cargar, colorear, lista
-from .panel import CSS
+from .panel import CSS, _fold
 
 DIA = 86400000
 MAZO = "(case when c.odid then c.odid else c.did end)"
@@ -134,8 +134,9 @@ def render(col, did, nuevas, aprender, repasos):
         tr('<div class="pe-actions"><a href=# onclick="pycmd(\'pe:refuerzo\');return false">Reforzar falladas (7 días)</a>'
         '<a href=# onclick="pycmd(\'pe:explorar\');return false">Ver falladas</a></div>'
         '<div class="pe-card pe-tip">%s</div>') % consejo
-        + '<div class="pe-grid">'
         + card(tr("Plan de hoy · %d min") % round(total), plan)
+        + _fold(tr("Más detalle"),
+        '<div class="pe-grid">'
         + card(tr("Tu rendimiento"), _line(tr("Acierto en repasos (30 días)"), "–" if ret is None else "%d%%" % ret)
                + _line(tr("Respuestas hoy"), hoy_n) + _line(tr("Tiempo hoy"), "%d min" % round(mins))
                + _line(tr("Acierto hoy"), "–" if hoy_ret is None else "%d%%" % hoy_ret))
@@ -143,7 +144,7 @@ def render(col, did, nuevas, aprender, repasos):
         + card(tr("Dominio del mazo"), tr('<div class="pe-stack">%s</div><div class="pe-sub">%d consolidadas · %d jóvenes · '
                '%d aprendiendo · %d sin ver</div>') % (estado, ma, jo, ap, nv))
         + '<div class="pe-grid">' + card(tr("Puntos débiles"), debiles) + card(tr("Cuándo rindes más"), horas) + "</div>"
-        + card(tr("Repasos de los próximos 7 días"), '<div class="pe-bars">%s</div>' % barras)
+        + card(tr("Repasos de los próximos 7 días"), '<div class="pe-bars">%s</div>' % barras))
     ) + "</div>"
 
 
@@ -153,6 +154,7 @@ EXTRA = """<style>
 .pe-stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--track);margin-top:12px}
 .pe-bars{display:flex;align-items:flex-end;justify-content:space-between;height:112px;margin-top:10px}
 .pe-bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pe-fold>*+*{margin-top:12px}
 .pe-bars span{width:28px;border-radius:3px 3px 0 0;background:var(--acc)}
 .pe-bars em,.pe-bars small{font-style:normal;font-size:11px;color:var(--mute)}
 </style>"""
