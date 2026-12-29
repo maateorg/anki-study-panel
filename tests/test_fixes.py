@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from addon import overview, panel
-from addon.examenes import leer_dias, nombre_mazo
+from addon.exams import leer_dias, nombre_mazo
 from addon.stats import best_streak, current_streak
 
 from test_panel import add_cards, answer_one

@@ -1,8 +1,8 @@
 from datetime import date
 
 import pytest
-from addon.ajustes import PREDETERMINADOS, cargar, colorear
-from addon.examenes import leer_dias
+from addon.settings import PREDETERMINADOS, cargar, colorear
+from addon.exams import leer_dias
 from addon.pomodoro import Reloj
 
 TODAY = date(2026, 12, 29)

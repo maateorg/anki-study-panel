@@ -3,7 +3,7 @@ from .i18n import dias_semana, tr
 import html
 from datetime import date, timedelta
 
-from .ajustes import cargar, colorear
+from .settings import cargar, colorear
 from .panel import CSS
 
 DIA = 86400000
