@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The review load is now simulated with FSRS: lapses, new intervals and cards being learnt are counted.
+
 ## 1.2 - 2026-12-29
 
 - Simpler main screen: today's work per exam, with details and statistics folded away.

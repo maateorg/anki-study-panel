@@ -20,6 +20,7 @@ To try your changes, run `python scripts/build.py` and install `study-panel.anki
 | `src/panel.py` | Main screen |
 | `src/overview.py` | Deck screen and mistake review |
 | `src/exams.py` | Exams and rest days |
+| `src/fsrs.py` | The FSRS-6 memory model |
 | `src/forecast.py` | Predicted recall and review load |
 | `src/ics.py` | Calendar export |
 | `src/stats.py` | Review history and streaks |
