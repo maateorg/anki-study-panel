@@ -16,6 +16,10 @@
 - Faster streak and activity map on long histories.
 - More general study advice on the deck screen.
 - Tests for the dialogs, using Anki's real interface.
+- Fixed: topics are sorted by number (2 before 10).
+- Fixed: removing the custom title restores the window title.
+- Fixed: card content can no longer trigger panel actions.
+- Fixed: the Pomodoro count resets when Anki's day does.
 
 ## 1.0 - 2026-12-29
 

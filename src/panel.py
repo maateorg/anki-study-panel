@@ -1,6 +1,7 @@
 """Builds the HTML of the exam panel. Does not depend on the Anki interface."""
 from .i18n import tr
 import html
+import re
 from datetime import date, timedelta
 
 from .settings import cargar, colorear, lista
@@ -19,6 +20,11 @@ def _in(ids):
 
 
 DID = "(case when odid then odid else did end)"
+
+
+def _natural(text):
+    """Sort key that puts topic 2 before topic 10."""
+    return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", text)]
 
 
 def _bar(seen, solid, total):
@@ -164,7 +170,7 @@ def _topics(col, root, title, umbral, agrupar):
         if parts:
             groups.setdefault(parts[-1], []).append(did)
     rows = []
-    for topic in sorted(groups, key=lambda t: (not t.startswith("Tema 0"), t)):
+    for topic in sorted(groups, key=lambda t: (not t.startswith("Tema 0"), _natural(t))):
         total, seen, solid = _counts(col, groups[topic])
         if total:
             r, k = _acierto(col, "r.type in (1,2) and (case when c.odid then c.odid else c.did end) in %s"

@@ -43,10 +43,19 @@ def _estilo_qt(style):
 gui_hooks.style_did_init.append(_estilo_qt)
 
 
+_titulo_previo = None  # window title to restore when the custom one is removed
+
+
 def _titulo(*_):
+    global _titulo_previo
     titulo = settings.cargar(mw.col)["titulo"] if mw.col else ""
     if titulo:
+        if _titulo_previo is None:
+            _titulo_previo = mw.windowTitle()
         mw.setWindowTitle(titulo)
+    elif _titulo_previo is not None:
+        mw.setWindowTitle(_titulo_previo)
+        _titulo_previo = None
 
 
 def _redibujar():
@@ -98,7 +107,7 @@ def _principal(orden, arg):
     """Buttons on the main screen."""
     lista = exams.cargar()
     i = int(arg) if arg else None
-    if i is not None and not 0 <= i < len(lista):
+    if (i is None and orden in ("editar", "borrar", "estudiar")) or (i is not None and not 0 <= i < len(lista)):
         return _refrescar()
     if orden == "nuevo":
         exams.ventana(mw, _mazos(), al_guardar=_refrescar)
@@ -131,6 +140,8 @@ def _principal(orden, arg):
 
 
 def _on_js(handled, message, context):
+    if type(context).__name__ not in ("DeckBrowser", "Overview"):  # card content must not drive the panel
+        return handled
     orden, _, arg = message[3:].partition(":") if message.startswith("pe:") else ("", "", "")
     if orden in ("nuevo", "editar", "borrar", "estudiar", "tarjeta", "mazo", "compartir", "ajustes", "calendario") or (
             orden == "explorar" and type(context).__name__ == "DeckBrowser"):

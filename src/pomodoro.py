@@ -1,7 +1,8 @@
 """Pomodoro timer in the top bar: click to start or pause."""
 from .i18n import tr
 import time
-from datetime import date
+
+from .stats import today
 
 CLAVE = "panelPomodoros"
 
@@ -49,7 +50,7 @@ class Reloj:
 
 def hoy(col):
     d = col.get_config(CLAVE, None) or {}
-    return d.get("n", 0) if d.get("dia") == date.today().isoformat() else 0
+    return d.get("n", 0) if d.get("dia") == today(col).isoformat() else 0
 
 
 def instalar(leer_ajustes):
@@ -83,7 +84,7 @@ def instalar(leer_ajustes):
             QApplication.beep()
             QApplication.alert(mw)
             if terminada == "trabajo":
-                mw.col.set_config(CLAVE, {"dia": date.today().isoformat(), "n": hoy(mw.col) + 1})
+                mw.col.set_config(CLAVE, {"dia": today(mw.col).isoformat(), "n": hoy(mw.col) + 1})
                 tooltip(tr("Bloque terminado (%d hoy). Levántate y descansa.") % hoy(mw.col), period=8000)
             else:
                 tooltip(tr("Fin del descanso. Pulsa Pomodoro para el siguiente bloque."), period=8000)
