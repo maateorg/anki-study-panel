@@ -3,7 +3,7 @@ from .i18n import dias_semana, tr
 import html
 from datetime import date, timedelta
 
-from .settings import cargar, colorear
+from .settings import cargar, colorear, lista
 from .panel import CSS
 
 DIA = 86400000
@@ -97,7 +97,7 @@ def render(col, did, nuevas, aprender, repasos):
         r, n = _rate(col, "r.id>? and r.type in (1,2) and %s=%d" % (MAZO, d.id), mes)
         if n >= 10:
             partes = d.name.split("::")
-            nombre = " · ".join(partes[-2:]) if partes[-1] in ("Teoría", "Demostraciones") else partes[-1]
+            nombre = " · ".join(partes[-2:]) if partes[-1] in lista(ajuste["agrupar"]) else partes[-1]
             debiles.append((r, nombre, n))
     debiles = "".join(_line(html.escape(t), "%d%%" % r, "pe-red" if r < ajuste["umbral"] else "")
                       for r, t, n in sorted(debiles)[:5]) or tr('<div class="pe-sub">Faltan datos todavía.</div>')

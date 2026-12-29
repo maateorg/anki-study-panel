@@ -1,5 +1,5 @@
 """The user's saved exams and the dialog to create, edit and delete them."""
-from .i18n import tr
+from .i18n import dias_semana, tr
 import json
 import os
 from datetime import date, timedelta
@@ -44,6 +44,11 @@ def nombre_mazo(col, examen):
     return (col.decks.name_if_exists(did) if did else None) or examen["mazo"]
 
 
+def es_descanso(examen, dia):
+    """Rest day, either by date or because of its weekday (0 = Monday)."""
+    return dia.isoformat() in examen["descansos"] or dia.weekday() in examen.get("semana", [])
+
+
 def leer_dias(texto, hoy, limite):
     """'1/1, 8/1' -> ISO dates. Each one is the next day with that day/month, from today on."""
     dias = []
@@ -62,7 +67,7 @@ def leer_dias(texto, hoy, limite):
 
 def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
     """Create an exam, or edit the one at position `indice`. Returns the open dialog."""
-    from aqt.qt import (QComboBox, QDate, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLabel,
+    from aqt.qt import (QCheckBox, QHBoxLayout, QComboBox, QDate, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                         QLineEdit, QVBoxLayout)
     from aqt import mw
     from aqt.utils import showWarning
@@ -95,6 +100,12 @@ def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
             mazo.setCurrentText(actual["mazo"])
         descansos.setText(", ".join("%d/%d" % (date.fromisoformat(d).day, date.fromisoformat(d).month)
                                     for d in actual["descansos"] if d >= hoy.isoformat()))
+    semana = [QCheckBox(d) for d in dias_semana()]
+    fila = QHBoxLayout()
+    for i, casilla in enumerate(semana):
+        casilla.setChecked(bool(actual) and i in actual.get("semana", []))
+        fila.addWidget(casilla)
+    fila.addStretch()
     fecha.dateChanged.connect(lambda d: objetivo.setDate(d.addDays(-2)))
 
     form = QFormLayout()
@@ -104,6 +115,7 @@ def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
     form.addRow(tr("Día del examen"), fecha)
     form.addRow(tr("Acabar las nuevas el"), objetivo)
     form.addRow(tr("Días de descanso"), descansos)
+    form.addRow(tr("Descansar cada"), fila)
     botones = QDialogButtonBox()
     botones.addButton(tr("Guardar"), QDialogButtonBox.ButtonRole.AcceptRole)
     botones.addButton(tr("Cancelar"), QDialogButtonBox.ButtonRole.RejectRole)
@@ -125,7 +137,8 @@ def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
             return showWarning(str(e), parent=dlg)
         nuevo = {"nombre": nombre.text().strip() or mazo.currentText(), "mazo": mazo.currentText(),
                  "did": mw.col.decks.id_for_name(mazo.currentText()),
-                 "fecha": f.isoformat(), "objetivo": o.isoformat(), "descansos": dias}
+                 "fecha": f.isoformat(), "objetivo": o.isoformat(), "descansos": dias,
+                 "semana": [i for i, casilla in enumerate(semana) if casilla.isChecked()]}
         if actual:
             lista[indice] = nuevo
         else:
@@ -136,7 +149,7 @@ def ventana(parent, mazos, indice=None, al_guardar=lambda: None):
 
     botones.accepted.connect(aceptar)
     botones.rejected.connect(dlg.reject)
-    dlg.campos = dict(mazo=mazo, nombre=nombre, fecha=fecha, objetivo=objetivo, descansos=descansos)
+    dlg.campos = dict(mazo=mazo, nombre=nombre, fecha=fecha, objetivo=objetivo, descansos=descansos, semana=semana)
     dlg.aceptar = aceptar
     dlg.open()
     return dlg

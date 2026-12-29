@@ -3,8 +3,9 @@ from .i18n import tr
 import html
 from datetime import date, timedelta
 
-from .settings import cargar, colorear
-from .exams import nombre_mazo
+from .settings import cargar, colorear, lista
+from .exams import es_descanso, nombre_mazo
+from .forecast import daily_load, predicted_recall
 from .stats import answers_per_day, best_streak, current_streak
 from .stats import today as anki_today
 
@@ -40,14 +41,14 @@ def _acierto(col, where, *args):
     return (round(100 * ok / n) if n else None), n
 
 
-def _resumen(col, start_ms, today, mazos):
+def _resumen(col, start_ms, today, mazos, sufijos):
     n, ms = col.db.first("select count(), coalesce(sum(time),0) from revlog where id>? and ease>0", start_ms)
     mes = start_ms - 29 * 86400000
     seg = col.db.scalar("select avg(time)/1000.0 from revlog where id>? and ease>0", mes) or 30
     tree = col.sched.deck_due_tree()
     # an exam's «(si sobra tiempo)» and «(últimos días)» decks are optional: they do not count
     quedan = sum(d.new_count + d.learn_count + d.review_count for d in tree.children
-                 if not any(d.name.startswith(m + " (") for m in mazos))
+                 if not any(d.name.startswith(m + " (") and d.name.endswith("(%s)" % s) for m in mazos for s in sufijos))
     manana = col.db.scalar("select count() from cards where queue in (2,3) and due=?", col.sched.today + 1)
     hoy, _ = _acierto(col, "r.id>?", start_ms)
     antes, _ = _acierto(col, "r.id>? and r.id<=?", mes, start_ms)
@@ -70,10 +71,36 @@ def _acciones(i):
             _boton("editar:%d" % i, tr("Editar")), _boton("borrar:%d" % i, tr("Borrar"))))
 
 
-def _exam(col, today, start_ms, i, e):
+def _forecast(col, today, start_ms, ids, root, exam, days, goal):
+    """Predicted recall on exam day and the review load until then."""
+    when = start_ms + ((exam - today).days * 86400 + 6 * 3600) * 1000  # that morning
+    recall, n = predicted_recall(col, _in(ids), when)
+    if recall is None:
+        text = tr("Activa FSRS en las opciones del mazo para predecir cuánto recordarás.")
+    else:
+        text = tr("Recuerdo estimado el día del examen si dejas de repasar hoy: %d%% (%d tarjetas)") % (recall, n)
+        worst = None
+        for did, deck in _decks(col, root):
+            r, k = predicted_recall(col, "(%d)" % did, when)
+            if deck != root and k >= 10 and (worst is None or r < worst[0]):
+                worst = (r, " · ".join(deck.split("::")[1:]))
+        if worst:
+            text += "<br>" + tr("El que más se te olvidará: %s (%d%%)") % (html.escape(worst[1]), worst[0])
+    load = daily_load(col, _in(ids), days, today, exam, goal)
+    peak_day, peak = max(load, key=lambda x: x[1])
+    if peak:
+        average = sum(n for _, n in load) / len(load)
+        bars = "".join('<i style="height:%dpx" title="%d/%d: %d"></i>' % (2 + 34 * n / peak, d.day, d.month, n) for d, n in load)
+        text += '<div class="pe-load">%s</div>' % bars
+        text += tr("Carga estimada: %d respuestas al día; máximo %d el %d/%d") % (round(average), peak, peak_day.day, peak_day.month)
+        if peak > 1.5 * average and peak - average >= 20:
+            text += '<br><span class="pe-red">%s</span>' % tr("Ese día se dispara: adelanta trabajo o quita descansos.")
+    return '<div class="pe-note">%s</div>' % text
+
+
+def _exam(col, today, start_ms, i, e, prediccion=True):
     name, root = e["nombre"], e["mazo"]
     exam, target = date.fromisoformat(e["fecha"]), date.fromisoformat(e["objetivo"])
-    rest = {date.fromisoformat(d) for d in e["descansos"]}
     ids = [i for i, _ in _decks(col, root)]
     if not ids or today > exam:
         motivo = tr("Este examen ya pasó") if ids else tr("No encuentro el mazo «%s»") % html.escape(root)
@@ -85,10 +112,10 @@ def _exam(col, today, start_ms, i, e):
         "select count() from (select r.cid, min(r.id) m from revlog r join cards c on c.id=r.cid "
         "where (case when c.odid then c.odid else c.did end) in %s group by r.cid) where m>=?" % _in(ids), start_ms)
     days = [today + timedelta(n) for n in range((target - today).days + 1)]
-    days = [d for d in days if d not in rest]
+    days = [d for d in days if not es_descanso(e, d)]
     if not days:
         days = [today]
-    goal = 0 if today in rest else -(-(pending + done) // max(1, len(days)))
+    goal = 0 if es_descanso(e, today) else -(-(pending + done) // max(1, len(days)))
     due = col.db.scalar(
         "select count() from cards where did in %s and (queue in (2,3) and due<=? "
         "or queue=1 and due<?)" % _in(ids), col.sched.today, col.sched.day_cutoff)
@@ -96,7 +123,7 @@ def _exam(col, today, start_ms, i, e):
         "select coalesce(sum(r.ease>1),0), count() from revlog r join cards c on c.id=r.cid "
         "where (case when c.odid then c.odid else c.did end) in %s and r.type=1 and r.id>?" % _in(ids), start_ms - 29 * 86400000)
     left = (exam - today).days
-    if today in rest:
+    if es_descanso(e, today):
         state = tr("Hoy toca descanso")
     elif done >= goal or not pending:
         state = tr("Objetivo de nuevas cumplido")
@@ -119,19 +146,20 @@ def _exam(col, today, start_ms, i, e):
 <div class="pe-days"><b>%d</b><span>%s</span></div></div>
 <div class="pe-kpis"><div><b>%d/%d</b><span>nuevas hoy</span></div><div><b>%d</b><span>repasos pendientes</span></div>
 <div><b>%d</b><span>sin ver</span></div><div><b>%s</b><span>aciertos 30 días</span></div></div>
-%s<div class="pe-sub">%d%% visto · %d%% consolidado</div><div class="pe-note">%s</div>%s</div>""") % (
+%s<div class="pe-sub">%d%% visto · %d%% consolidado</div><div class="pe-note">%s</div>%s%s</div>""") % (
         html.escape(name), exam.day, exam.month, state, left, tr("día") if left == 1 else tr("días"),
         done, goal, due, pending, ("%d%%" % round(100 * ok / n)) if n else "–",
-        _bar(seen, solid, total), 100 * seen // max(1, total), 100 * solid // max(1, total), extra, _acciones(i))
+        _bar(seen, solid, total), 100 * seen // max(1, total), 100 * solid // max(1, total), extra,
+        _forecast(col, today, start_ms, ids, root, exam, days, -(-pending // max(1, len(days)))) if prediccion else "", _acciones(i))
 
 
-def _topics(col, root, title, umbral):
+def _topics(col, root, title, umbral, agrupar):
     groups = {}
     for did, name in _decks(col, root):
         parts = name.split("::")[1:]
         if not parts:
             continue
-        if parts[-1] in ("Teoría", "Demostraciones"):
+        if parts[-1] in agrupar:
             parts = parts[:-1]
         if parts:
             groups.setdefault(parts[-1], []).append(did)
@@ -187,6 +215,8 @@ CSS = """<style>
 .pe-kpis{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 12px}
 .pe-kpis div{padding:0 8px;border-left:1px solid var(--line)}.pe-kpis div:first-child{padding-left:0;border:0}
 .pe-kpis b{display:block;font-size:18px;font-weight:600}.pe-kpis span{display:block;font-size:11px;color:var(--mute);line-height:1.25}
+.pe-load{display:flex;align-items:flex-end;gap:2px;height:36px;margin:8px 0 4px}
+.pe-load i{flex:1;max-width:14px;background:var(--acc);border-radius:2px 2px 0 0}
 .pe-bar{position:relative;height:5px;border-radius:3px;background:var(--track);overflow:hidden}
 .pe-bar span{position:absolute;left:0;top:0;bottom:0}
 .pe-seen{background:var(--soft)}.pe-solid{background:var(--acc)}
@@ -215,14 +245,15 @@ def render(col, examenes):
     today = anki_today(col)
     examenes = [dict(e, mazo=nombre_mazo(col, e)) for e in examenes]  # follow renamed decks
     orden = sorted(range(len(examenes)), key=lambda i: examenes[i]["fecha"])
-    exams = "".join(_exam(col, today, start_ms, i, examenes[i]) for i in orden)
+    exams = "".join(_exam(col, today, start_ms, i, examenes[i], a["prediccion"]) for i in orden)
     barra = ('<div class="pe-actions">' + _boton("nuevo", tr("Añadir examen"), "pe-main")
              + _boton("tarjeta", tr("Añadir tarjeta")) + _boton("mazo", tr("Crear mazo"))
              + _boton("explorar", tr("Explorar tarjetas"))
+             + (_boton("calendario", tr("Exportar calendario")) if examenes else "")
              + _boton("compartir", tr("Compartir")) + _boton("ajustes", tr("Personalizar")) + "</div>")
-    temas = "".join(_topics(col, m, html.escape(m) + tr(" por temas"), a["umbral"])
+    temas = "".join(_topics(col, m, html.escape(m) + tr(" por temas"), a["umbral"], lista(a["agrupar"]))
                     for m in dict.fromkeys(examenes[i]["mazo"] for i in orden))
-    partes = [_resumen(col, start_ms, today, [e["mazo"] for e in examenes]) if a["resumen"] else "", barra,
+    partes = [_resumen(col, start_ms, today, [e["mazo"] for e in examenes], lista(a["opcionales"])) if a["resumen"] else "", barra,
               '<div class="pe-grid">' + exams + "</div>" if exams and a["examenes"] else "",
               _heat(col, today) if a["actividad"] else "", temas if a["temas"] else ""]
     return colorear(CSS, a["color"]) + '<div class="pe">' + "".join(partes) + "</div>"

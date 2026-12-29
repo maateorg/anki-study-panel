@@ -132,6 +132,17 @@ T = {
     "Clic: empezar o pausar (Ctrl+Mayús+P)": ("Click: start or pause (Ctrl+Shift+P)", "Clic : démarrer ou suspendre (Ctrl+Maj+P)", "Klick: starten oder anhalten (Strg+Umschalt+P)", "Clique: iniciar ou pausar (Ctrl+Shift+P)"),
     "Pomodoro: empezar o pausar": ("Pomodoro: start or pause", "Pomodoro : démarrer ou suspendre", "Pomodoro: starten/anhalten", "Pomodoro: iniciar ou pausar"),
     "Pomodoro: reiniciar": ("Pomodoro: reset", "Pomodoro : réinitialiser", "Pomodoro: zurücksetzen", "Pomodoro: reiniciar"),
+    'Predicción del examen': ('Exam forecast', "Prévision d'examen", 'Prüfungsprognose', 'Previsão do exame'),
+    'Sufijos de mazos opcionales': ('Optional deck suffixes', 'Suffixes des paquets facultatifs', 'Endungen optionaler Stapel', 'Sufixos de baralhos opcionais'),
+    'Submazos que se agrupan con su tema': ('Subdecks grouped with their topic', 'Sous-paquets regroupés avec leur thème', 'Unterstapel, die zum Thema zählen', 'Sub-baralhos agrupados com o tema'),
+    'Descansar cada': ('Rest every', 'Repos chaque', 'Ruhetag jeden', 'Descansar todas as'),
+    'Activa FSRS en las opciones del mazo para predecir cuánto recordarás.': ('Enable FSRS in the deck options to predict how much you will remember.', 'Activez FSRS dans les options du paquet pour prévoir ce que vous retiendrez.', 'Aktiviere FSRS in den Stapeloptionen für eine Prognose.', 'Ative o FSRS nas opções do baralho para prever o que vai recordar.'),
+    'Recuerdo estimado el día del examen si dejas de repasar hoy: %d%% (%d tarjetas)': ('Estimated recall on exam day if you stop reviewing today: %d%% (%d cards)', "Rappel estimé le jour de l'examen si vous arrêtez aujourd'hui : %d%% (%d cartes)", 'Geschätzte Erinnerung am Prüfungstag, wenn du heute aufhörst: %d%% (%d Karten)', 'Memória estimada no dia do exame se parar hoje: %d%% (%d cartões)'),
+    'El que más se te olvidará: %s (%d%%)': ('You will forget this one most: %s (%d%%)', 'Le plus vite oublié : %s (%d%%)', 'Am ehesten vergessen: %s (%d%%)', 'O que mais vai esquecer: %s (%d%%)'),
+    'Carga estimada: %d respuestas al día; máximo %d el %d/%d': ('Estimated load: %d answers a day; peak of %d on %d/%d', 'Charge estimée : %d réponses par jour ; pic de %d le %d/%d', 'Geschätzte Last: %d Antworten pro Tag; Spitze %d am %d/%d', 'Carga estimada: %d respostas por dia; pico de %d a %d/%d'),
+    'Ese día se dispara: adelanta trabajo o quita descansos.': ('That day spikes: work ahead or drop rest days.', "Ce jour-là explose : prenez de l'avance ou supprimez des repos.", 'An dem Tag wird es viel: arbeite vor oder streiche Ruhetage.', 'Nesse dia dispara: adiante trabalho ou retire descansos.'),
+    'Exportar calendario': ('Export calendar', 'Exporter le calendrier', 'Kalender exportieren', 'Exportar calendário'),
+    'Acabar las nuevas': ('Finish new cards', 'Finir les nouvelles', 'Neue Karten abschließen', 'Acabar as novas'),
 }
 # fragments that appear inside HTML templates
 _TROZOS = ["Faltan datos todavía.", "Reforzar falladas (7 días)", "Ver falladas", "Más flojo: ", "Examen el ",
