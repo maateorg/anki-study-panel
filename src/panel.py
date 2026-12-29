@@ -1,0 +1,240 @@
+"""Genera el HTML del panel de exámenes. No depende de la interfaz de Anki."""
+from .i18n import tr
+import html
+from datetime import date, datetime, timedelta
+
+from .ajustes import cargar, colorear
+
+def _decks(col, root):
+    return [(d.id, d.name) for d in col.decks.all_names_and_ids()
+            if d.name == root or d.name.startswith(root + "::")]
+
+
+def _in(ids):
+    return "(%s)" % ",".join(str(i) for i in ids) if ids else "(0)"
+
+
+DID = "(case when odid then odid else did end)"
+
+
+def _bar(seen, solid, total):
+    if not total:
+        return ""
+    return ('<div class="pe-bar"><span class="pe-seen" style="width:%.1f%%"></span>'
+            '<span class="pe-solid" style="width:%.1f%%"></span></div>'
+            % (100 * seen / total, 100 * solid / total))
+
+
+def _counts(col, ids):
+    return col.db.first(
+        "select count(), coalesce(sum(type!=0),0), coalesce(sum(type=2 and ivl>=7),0) "
+        "from cards where queue!=-1 and " + DID + " in " + _in(ids))
+
+
+def _acierto(col, where, *args):
+    ok, n = col.db.first("select coalesce(sum(r.ease>1),0), count() from revlog r join cards c on c.id=r.cid "
+                         "where r.ease>0 and " + where, *args)
+    return (round(100 * ok / n) if n else None), n
+
+
+def _resumen(col, start_ms, today, mazos):
+    n, ms = col.db.first("select count(), coalesce(sum(time),0) from revlog where id>? and ease>0", start_ms)
+    mes = start_ms - 29 * 86400000
+    seg = col.db.scalar("select avg(time)/1000.0 from revlog where id>? and ease>0", mes) or 30
+    tree = col.sched.deck_due_tree()
+    # los mazos «(si sobra tiempo)» o «(últimos días)» de un examen son opcionales: no cuentan
+    quedan = sum(d.new_count + d.learn_count + d.review_count for d in tree.children
+                 if not any(d.name.startswith(m + " (") for m in mazos))
+    manana = col.db.scalar("select count() from cards where queue in (2,3) and due=?", col.sched.today + 1)
+    hoy, _ = _acierto(col, "r.id>?", start_ms)
+    antes, _ = _acierto(col, "r.id>? and r.id<=?", mes, start_ms)
+    ref = tr("sin referencia") if antes is None else tr("media de 30 días: %d%%") % antes
+    rollover = datetime.fromtimestamp(col.sched.day_cutoff).hour
+    dias = {date.fromtimestamp(r / 1000 - rollover * 3600) for (r,) in col.db.all("select id from revlog where ease>0")}
+    racha, d = 0, today if today in dias else today - timedelta(1)
+    while d in dias:
+        racha, d = racha + 1, d - timedelta(1)
+    datos = ((tr("Pendiente hoy"), "%d min" % round(quedan * seg / 60), tr("%d tarjetas, sin contar opcionales") % quedan),
+             (tr("Estudiado hoy"), "%d min" % round(ms / 60000), tr("%d respuestas") % n),
+             (tr("Aciertos hoy"), "–" if hoy is None else "%d%%" % hoy, ref),
+             (tr("Racha"), "%d %s" % (racha, tr("día") if racha == 1 else tr("días")), tr("mañana vencen %d") % manana))
+    return '<div class="pe-card pe-sum">%s</div>' % "".join(
+        "<div><span>%s</span><b>%s</b><small>%s</small></div>" % x for x in datos)
+
+
+def _boton(orden, texto, clase=""):
+    return '<a href=# class="%s" onclick="pycmd(\'pe:%s\');return false">%s</a>' % (clase, orden, texto)
+
+
+def _acciones(i):
+    return ('<div class="pe-mini">%s%s%s</div>' % (_boton("estudiar:%d" % i, tr("Estudiar")),
+            _boton("editar:%d" % i, tr("Editar")), _boton("borrar:%d" % i, tr("Borrar"))))
+
+
+def _exam(col, today, start_ms, i, e):
+    name, root = e["nombre"], e["mazo"]
+    exam, target = date.fromisoformat(e["fecha"]), date.fromisoformat(e["objetivo"])
+    rest = {date.fromisoformat(d) for d in e["descansos"]}
+    ids = [i for i, _ in _decks(col, root)]
+    if not ids or today > exam:
+        motivo = tr("Este examen ya pasó") if ids else tr("No encuentro el mazo «%s»") % html.escape(root)
+        return ('<div class="pe-card"><div class="pe-title">%s</div><div class="pe-sub">%s</div>%s</div>'
+                % (html.escape(name), motivo, _acciones(i)))
+    total, seen, solid = _counts(col, ids)
+    pending = total - seen
+    done = col.db.scalar(
+        "select count() from (select r.cid, min(r.id) m from revlog r join cards c on c.id=r.cid "
+        "where (case when c.odid then c.odid else c.did end) in %s group by r.cid) where m>=?" % _in(ids), start_ms)
+    days = [today + timedelta(n) for n in range((target - today).days + 1)]
+    days = [d for d in days if d not in rest]
+    if not days:
+        days = [today]
+    goal = 0 if today in rest else -(-(pending + done) // max(1, len(days)))
+    due = col.db.scalar(
+        "select count() from cards where did in %s and (queue in (2,3) and due<=? "
+        "or queue=1 and due<?)" % _in(ids), col.sched.today, col.sched.day_cutoff)
+    ok, n = col.db.first(
+        "select coalesce(sum(r.ease>1),0), count() from revlog r join cards c on c.id=r.cid "
+        "where (case when c.odid then c.odid else c.did end) in %s and r.type=1 and r.id>?" % _in(ids), start_ms - 29 * 86400000)
+    left = (exam - today).days
+    if today in rest:
+        state = tr("Hoy toca descanso")
+    elif done >= goal or not pending:
+        state = tr("Objetivo de nuevas cumplido")
+    else:
+        state = tr("Faltan %d nuevas hoy") % (goal - done)
+    seg = col.db.scalar("select avg(r.time)/1000.0 from revlog r join cards c on c.id=r.cid where r.ease>0 and r.id>? "
+                        "and (case when c.odid then c.odid else c.did end) in %s" % _in(ids), start_ms - 29 * 86400000) or 40
+    minutos = round((max(0, goal - done) * 2 + due) * seg / 60)
+    flojo = None
+    for did, deck in _decks(col, root):
+        r, k = _acierto(col, "r.id>? and r.type in (1,2) and (case when c.odid then c.odid else c.did end)=%d" % did,
+                        start_ms - 29 * 86400000)
+        if k >= 10 and (flojo is None or r < flojo[0]):
+            flojo = (r, " · ".join(deck.split("::")[-2:]))
+    extra = tr("Hoy te quedan unos %d min") % minutos
+    if flojo:
+        extra += tr("<br>Más flojo: %s (%d%%)") % (html.escape(flojo[1]), flojo[0])
+    return tr("""<div class="pe-card">
+<div class="pe-head"><div><div class="pe-title">%s</div><div class="pe-sub">Examen el %d/%d · %s</div></div>
+<div class="pe-days"><b>%d</b><span>%s</span></div></div>
+<div class="pe-kpis"><div><b>%d/%d</b><span>nuevas hoy</span></div><div><b>%d</b><span>repasos pendientes</span></div>
+<div><b>%d</b><span>sin ver</span></div><div><b>%s</b><span>aciertos 30 días</span></div></div>
+%s<div class="pe-sub">%d%% visto · %d%% consolidado</div><div class="pe-note">%s</div>%s</div>""") % (
+        html.escape(name), exam.day, exam.month, state, left, tr("día") if left == 1 else tr("días"),
+        done, goal, due, pending, ("%d%%" % round(100 * ok / n)) if n else "–",
+        _bar(seen, solid, total), 100 * seen // max(1, total), 100 * solid // max(1, total), extra, _acciones(i))
+
+
+def _topics(col, root, title, umbral):
+    groups = {}
+    for did, name in _decks(col, root):
+        parts = name.split("::")[1:]
+        if not parts:
+            continue
+        if parts[-1] in ("Teoría", "Demostraciones"):
+            parts = parts[:-1]
+        if parts:
+            groups.setdefault(parts[-1], []).append(did)
+    rows = []
+    for topic in sorted(groups, key=lambda t: (not t.startswith("Tema 0"), t)):
+        total, seen, solid = _counts(col, groups[topic])
+        if total:
+            r, k = _acierto(col, "r.type in (1,2) and (case when c.odid then c.odid else c.did end) in %s"
+                            % _in(groups[topic]))
+            rows.append('<div class="pe-row"><span>%s</span>%s<em>%d/%d</em><em class="%s">%s</em></div>'
+                        % (html.escape(topic), _bar(seen, solid, total), seen, total,
+                           "pe-bad" if k >= 10 and r < umbral else "", "%d%%" % r if k >= 10 else "–"))
+    if not rows:
+        return ""
+    return (tr('<div class="pe-card"><div class="pe-title">%s</div><div class="pe-sub">vistas · aciertos en repasos</div>%s</div>')
+            % (title, "".join(rows)))
+
+
+def _heat(col, today):
+    rollover = datetime.fromtimestamp(col.sched.day_cutoff).hour
+    days = {}
+    for (rid,) in col.db.all("select id from revlog where ease>0"):
+        d = date.fromtimestamp(rid / 1000 - rollover * 3600)
+        days[d] = days.get(d, 0) + 1
+    if not days:
+        return ""
+    first = today - timedelta(today.weekday() + 7 * 38)
+    cells = []
+    for i in range((today - first).days + 1):
+        d = first + timedelta(i)
+        n = days.get(d, 0)
+        level = 0 if not n else 1 if n < 40 else 2 if n < 90 else 3 if n < 150 else 4
+        cells.append('<i class="h%d" title="%d/%d/%d: %d"></i>' % (level, d.day, d.month, d.year, n))
+    cur = 0
+    d = today if today in days else today - timedelta(1)
+    while d in days:
+        cur, d = cur + 1, d - timedelta(1)
+    best = run = 0
+    prev = None
+    for d in sorted(days):
+        run = run + 1 if prev and (d - prev).days == 1 else 1
+        best, prev = max(best, run), d
+    foot = "".join("<div><b>%s</b><span>%s</span></div>" % x for x in (
+        (cur, tr("racha actual")), (best, tr("mejor racha")), (round(sum(days.values()) / len(days)), tr("media por día estudiado")),
+        ("%d%%" % round(100 * len(days) / ((today - min(days)).days + 1)), tr("días estudiados"))))
+    return (tr('<div class="pe-card"><div class="pe-title">Actividad</div><div class="pe-heat">%s</div>'
+            '<div class="pe-kpis pe-foot">%s</div></div>') % ("".join(cells), foot))
+
+
+CSS = """<style>
+.pe{--card:#fff;--line:#e3e3e6;--ink:#1d1d1f;--mute:#6e6e73;--track:#e9e9ec;--acc:#2f6fdb;--soft:#a9c2ee;--bad:#b3483f;
+ width:780px;max-width:96vw;box-sizing:border-box;margin:14px auto;text-align:left;display:flex;flex-direction:column;gap:12px;color:var(--ink);
+ font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.nightMode .pe,.night-mode .pe{--card:#232326;--line:#333338;--ink:#ececee;--mute:#98989f;--track:#35353a;--acc:#5b8def;--soft:#3a5288;--bad:#e0776d}
+.pe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.pe-card{box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.pe-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pe-title{font-size:14px;font-weight:600}
+.pe-sub{font-size:12px;color:var(--mute);margin-top:4px}
+.pe-note{font-size:12px;line-height:1.6;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pe-days{text-align:right;line-height:1}.pe-days b{font-size:28px;font-weight:600}.pe-days span{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.pe-sum{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 0}
+.pe-sum div{padding:0 18px;border-left:1px solid var(--line)}.pe-sum div:first-child{border:0}
+.pe-sum span,.pe-sum small{display:block;font-size:11px;color:var(--mute)}.pe-sum b{display:block;font-size:24px;font-weight:600;margin:2px 0}
+.pe-kpis{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 12px}
+.pe-kpis div{padding:0 8px;border-left:1px solid var(--line)}.pe-kpis div:first-child{padding-left:0;border:0}
+.pe-kpis b{display:block;font-size:18px;font-weight:600}.pe-kpis span{display:block;font-size:11px;color:var(--mute);line-height:1.25}
+.pe-bar{position:relative;height:5px;border-radius:3px;background:var(--track);overflow:hidden}
+.pe-bar span{position:absolute;left:0;top:0;bottom:0}
+.pe-seen{background:var(--soft)}.pe-solid{background:var(--acc)}
+.pe-row{display:grid;grid-template-columns:240px 1fr 62px 40px;align-items:center;gap:12px;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}
+.pe-sub+.pe-row{margin-top:8px}
+.pe-row em{font-style:normal;text-align:right;color:var(--mute);font-size:12px}.pe-row em.pe-bad{color:var(--bad);font-weight:600}
+.pe-line{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}
+.pe-title+.pe-line{margin-top:8px}.pe-line b{font-weight:600}
+.pe-red{color:var(--bad)}.pe-blue,.pe-green{color:var(--ink)}
+.pe-heat{display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;grid-auto-columns:11px;gap:3px;margin-top:12px;justify-content:center}
+.pe-heat i{border-radius:2px;background:var(--track)}
+.pe-heat i.h1{background:var(--acc);opacity:.3}.pe-heat i.h2{background:var(--acc);opacity:.5}.pe-heat i.h3{background:var(--acc);opacity:.75}.pe-heat i.h4{background:var(--acc)}
+.pe-foot{margin:14px 0 0;text-align:center}
+.pe-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.pe-actions a,.pe-mini a{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none}
+.pe-actions a:hover,.pe-mini a:hover{border-color:var(--acc)}
+.pe-actions a.pe-main,.pe-mini a:first-child{background:var(--acc);border-color:var(--acc);color:#fff}
+.pe-mini{display:flex;gap:8px;margin-top:14px}
+.pe-mini a:last-child{margin-left:auto;border-color:transparent;background:transparent;color:var(--mute)}
+</style>"""
+
+
+def render(col, examenes):
+    a = cargar(col)
+    start_ms = (col.sched.day_cutoff - 86400) * 1000
+    today = date.fromtimestamp(col.sched.day_cutoff - 86400)
+    orden = sorted(range(len(examenes)), key=lambda i: examenes[i]["fecha"])
+    exams = "".join(_exam(col, today, start_ms, i, examenes[i]) for i in orden)
+    barra = ('<div class="pe-actions">' + _boton("nuevo", tr("Añadir examen"), "pe-main")
+             + _boton("tarjeta", tr("Añadir tarjeta")) + _boton("mazo", tr("Crear mazo"))
+             + _boton("explorar", tr("Explorar tarjetas"))
+             + _boton("compartir", tr("Compartir")) + _boton("ajustes", tr("Personalizar")) + "</div>")
+    temas = "".join(_topics(col, m, html.escape(m) + tr(" por temas"), a["umbral"])
+                    for m in dict.fromkeys(examenes[i]["mazo"] for i in orden))
+    partes = [_resumen(col, start_ms, today, [e["mazo"] for e in examenes]) if a["resumen"] else "", barra,
+              '<div class="pe-grid">' + exams + "</div>" if exams and a["examenes"] else "",
+              _heat(col, today) if a["actividad"] else "", temas if a["temas"] else ""]
+    return colorear(CSS, a["color"]) + '<div class="pe">' + "".join(partes) + "</div>"
