@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.3 - 2026-12-30
+
+- Simpler deck screen: one card with today's time, unseen and seen cards, finish date and review success; weak spots and the next seven days below, with nothing to unfold.
+- No more «More detail» folds: exam details are always in sight.
+- Fewer figures in the exam details and under the activity heatmap.
+- Statistics, deck options, editor and dialogs share the panel's surfaces and accent color.
 - The review load is now simulated with FSRS: lapses, new intervals and cards being learnt are counted.
 
 ## 1.2 - 2026-12-29

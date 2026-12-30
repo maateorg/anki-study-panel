@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from addon import overview
 from addon.settings import PREDETERMINADOS, cargar, colorear
 from addon.exams import leer_dias
 from addon.pomodoro import Reloj
@@ -57,3 +58,12 @@ def test_saved_settings_override_the_defaults(col):
 
 def test_accent_colour_replaces_both_blues():
     assert colorear("a:#2f6fdb;b:#5b8def", "#000000") == "a:#000000;b:#000000"
+
+
+def test_finish_date_counts_today_the_limit_and_rest_days():
+    hoy = date(2026, 12, 30)
+    assert overview.fecha_fin(52, 35, 35, hoy) == date(2026, 12, 31)
+    assert overview.fecha_fin(10, 10, 35, hoy) == hoy
+    assert overview.fecha_fin(52, 35, 35, hoy, lambda d: d == date(2026, 12, 31)) == date(2027, 1, 1)
+    assert overview.fecha_fin(52, 35, 0, hoy) is None
+    assert overview.fecha_fin(52, 0, 10, hoy, lambda d: True) is None

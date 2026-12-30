@@ -144,6 +144,32 @@ T = {
     'Exportar calendario': ('Export calendar', 'Exporter le calendrier', 'Kalender exportieren', 'Exportar calendário'),
     'Acabar las nuevas': ('Finish new cards', 'Finir les nouvelles', 'Neue Karten abschließen', 'Acabar as novas'),
 }
+T.update({
+    "Avance del mazo": ("Deck progress", "Avancement du paquet", "Stapelfortschritt", "Progresso do baralho"),
+    "Te quedan por ver": ("Still unseen", "Restent à voir", "Noch ungesehen", "Faltam ver"),
+    "Tarjetas vistas": ("Cards seen", "Cartes vues", "Gesehene Karten", "Cartões vistos"),
+    "%d de %d (%d%%)": ("%d of %d (%d%%)", "%d sur %d (%d%%)", "%d von %d (%d%%)", "%d de %d (%d%%)"),
+    "Respuestas en total": ("Answers in total", "Réponses au total", "Antworten insgesamt", "Respostas no total"),
+    "hoy": ("today", "aujourd'hui", "heute", "hoje"),
+    "Acabas a %d al día (tu límite)": ("Done at %d a day (your limit)", "Fini à %d par jour (votre limite)", "Fertig bei %d pro Tag (dein Limit)", "Acaba a %d por dia (o seu limite)"),
+    "Acabas a %d al día": ("Done at %d a day", "Fini à %d par jour", "Fertig bei %d pro Tag", "Acaba a %d por dia"),
+    "Para acabar el %d/%d": ("To finish by %d/%d", "Pour finir le %d/%d", "Um am %d.%d fertig zu sein", "Para acabar a %d/%d"),
+    "%d al día": ("%d a day", "%d par jour", "%d pro Tag", "%d por dia"),
+    "Tiempo total en este mazo": ("Total time in this deck", "Temps total sur ce paquet", "Gesamtzeit in diesem Stapel", "Tempo total neste baralho"),
+    "Segundos por respuesta": ("Seconds per answer", "Secondes par réponse", "Sekunden pro Antwort", "Segundos por resposta"),
+    "Nuevas al día (últimos 7 días)": ("New per day (last 7 days)", "Nouvelles par jour (7 j)", "Neue pro Tag (7 Tage)", "Novas por dia (7 dias)"),
+    "Falladas 4 veces o más": ("Failed 4 times or more", "Ratées 4 fois ou plus", "4-mal oder öfter falsch", "Falhadas 4 vezes ou mais"),
+})
+
+T.update({
+    "Hoy · %d min": ("Today · %d min", "Aujourd'hui · %d min", "Heute · %d Min", "Hoje · %d min"),
+    "por ver": ("unseen", "à voir", "ungesehen", "por ver"),
+    "vistas": ("seen", "vues", "gesehen", "vistos"),
+    "acabas": ("finish", "fin", "fertig", "fim"),
+    "acabas a %d al día": ("done at %d a day", "fini à %d par jour", "fertig bei %d pro Tag", "fim a %d por dia"),
+    "Para acabar el %d/%d necesitas %d al día": ("To finish by %d/%d you need %d a day", "Pour finir le %d/%d il faut %d par jour", "Um am %d.%d fertig zu sein: %d pro Tag", "Para acabar a %d/%d precisa de %d por dia"),
+})
+
 # fragments that appear inside HTML templates
 T.update({
     "%d nuevas · %d repasos · %d min": ("%d new · %d reviews · %d min", "%d nouvelles · %d révisions · %d min",

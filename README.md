@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/maateorg/anki-study-panel)](https://github.com/maateorg/anki-study-panel/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows only what you need to do today; details and statistics stay folded until you open them.
+A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows only what you need to do today, with the few figures that matter.
 
 ![Main screen](screenshots/main-unfolded.png)
 
@@ -16,7 +16,7 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows
 | **Exam forecast** | With FSRS enabled, how much you will remember on exam day; and a warning if one day has too many reviews. |
 | **Weekly rest and calendar** | Rest on the weekdays you choose and export your exams as `.ics`. |
 | **Today at a glance** | Minutes left, time studied, success rate against your 30-day average, streak. |
-| **Deck screen** | Today's plan with time estimate, weak spots, best time of day, 7-day forecast, deck mastery. |
+| **Deck screen** | Time left today, unseen and seen cards, finish date at your daily limit, review success, your three weakest topics and the next seven days. |
 | **Review mistakes** | One click builds a filtered deck with the cards you failed in the last 7 days. |
 | **Pomodoro** | A timer in the top bar (Ctrl+Shift+P). |
 | **Progress** | Activity heatmap, progress by topic and a shareable image. |
@@ -27,11 +27,11 @@ A calm, exam-oriented home screen for [Anki](https://apps.ankiweb.net). It shows
 |---|---|---|
 | ![Deck screen](screenshots/2-deck-screen.png) | ![Settings](screenshots/3-settings.png) | ![Share card](screenshots/4-share.png) |
 
-## Unfolded
+## At a glance
 
-The home screen stays short: details and statistics open with one click. The main screenshot shows them all open.
+Nothing to unfold on the deck screen; on the home screen, only the activity map and progress by topic are tucked away (the main screenshot shows them open).
 
-**Deck screen** – performance, mastery, weak spots and the next seven days.
+**Deck screen** – progress, weak spots and the next seven days.
 
 ![Deck details](screenshots/7-deck-details.png)
 

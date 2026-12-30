@@ -6,7 +6,7 @@ from aqt import dialogs, gui_hooks, mw
 from aqt.qt import QAction, QFileDialog, qconnect
 from aqt.utils import askUser, tooltip
 
-from .style import CHROME, ESTADISTICAS, css_titulo, qss
+from .style import CHROME, ESTADISTICAS, MARCAR, PAGINAS, css_titulo, qss
 from . import ics, settings, share, exams, overview, pomodoro
 from .panel import render
 
@@ -24,6 +24,8 @@ gui_hooks.deck_browser_will_render_content.append(_on_render)
 def _estilo(web_content, context):
     # background and typography; card content is left untouched
     css = CHROME.get(type(context).__name__)
+    if not css and type(context).__name__ in ("Editor", "NewEditor", "LegacyEditor"):
+        css = PAGINAS
     if css:
         if type(context).__name__ == "DeckBrowser":
             css += css_titulo(settings.cargar(mw.col)["titulo"])
@@ -37,10 +39,23 @@ gui_hooks.webview_will_set_content.append(_estilo)
 
 def _estilo_qt(style):
     from aqt.theme import theme_manager
-    return style + qss(theme_manager.night_mode)
+    css = qss(theme_manager.night_mode)
+    if mw.col:  # menus, lists and buttons follow the accent colour too
+        color = settings.cargar(mw.col)["color"]
+        css = css.replace("#007aff", color).replace("#5aa9ff", color)
+    return style + css
 
 
 gui_hooks.style_did_init.append(_estilo_qt)
+
+
+def _aplicar_estilo_qt():
+    # Anki styled itself before add-ons loaded, and the accent colour lives in the profile: style again
+    from aqt.theme import theme_manager
+    theme_manager._apply_style(mw.app)  # apply_style() returns early if the theme has not changed
+
+
+gui_hooks.profile_did_open.append(_aplicar_estilo_qt)
 
 
 _titulo_previo = None  # window title to restore when the custom one is removed
@@ -60,6 +75,7 @@ def _titulo(*_):
 
 def _redibujar():
     _titulo()
+    _aplicar_estilo_qt()
     mw.toolbar.redraw()
     if mw.state in ("deckBrowser", "overview"):
         mw.moveToState(mw.state)
@@ -172,13 +188,22 @@ gui_hooks.overview_will_render_content.append(_on_overview)
 gui_hooks.webview_did_receive_js_message.append(_on_js)
 
 
-def _estilo_estadisticas(webview):
-    if getattr(webview.kind, "name", "") == "DECK_STATS":
-        webview.eval("(()=>{const s=document.createElement('style');s.textContent=%s;document.head.appendChild(s)})()"
-                     % json.dumps(ESTADISTICAS))
+_PAGINAS = ("DECK_STATS", "DECK_OPTIONS", "EDITOR", "BROWSER_CARD_INFO", "IMPORT_CSV", "IMPORT_LOG",
+            "CHANGE_NOTETYPE", "FIELDS")
 
 
-gui_hooks.webview_did_inject_style_into_page.append(_estilo_estadisticas)
+def _estilo_paginas(webview):
+    kind = getattr(webview.kind, "name", "")
+    if kind not in _PAGINAS:
+        return
+    css = PAGINAS + (ESTADISTICAS if kind == "DECK_STATS" else "")
+    if mw.col:
+        css = settings.colorear(css, settings.cargar(mw.col)["color"])
+    js = "const s=document.createElement('style');s.textContent=%s;document.head.appendChild(s);" % json.dumps(css)
+    webview.eval("(()=>{%s%s})()" % (js, MARCAR if kind == "DECK_STATS" else ""))
+
+
+gui_hooks.webview_did_inject_style_into_page.append(_estilo_paginas)
 
 
 reloj = pomodoro.instalar(settings.cargar)

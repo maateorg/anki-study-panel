@@ -77,11 +77,10 @@ def _fold(title, content):
 
 
 def _acciones(i, detail=""):
-    """Study button, and a fold with the details and the rarely used buttons."""
-    manage = '<div class="pe-mini pe-manage">%s%s</div>' % (
-        _boton("editar:%d" % i, tr("Editar")), _boton("borrar:%d" % i, tr("Borrar")))
-    return ('<div class="pe-mini">%s</div>' % _boton("estudiar:%d" % i, tr("Estudiar"))
-            + (detail + manage if not detail else detail.replace("</details>", manage + "</details>")))
+    """The few details of an exam and its buttons, all in sight."""
+    return detail + '<div class="pe-mini">%s%s%s</div>' % (
+        _boton("estudiar:%d" % i, tr("Estudiar")), _boton("editar:%d" % i, tr("Editar")),
+        _boton("borrar:%d" % i, tr("Borrar")))
 
 
 def _row(label, value, cls=""):
@@ -124,9 +123,6 @@ def _exam(col, today, start_ms, i, e, prediccion=True):
     due = col.db.scalar(
         "select count() from cards where did in %s and (queue in (2,3) and due<=? "
         "or queue=1 and due<?)" % _in(ids), col.sched.today, col.sched.day_cutoff)
-    ok, n = col.db.first(
-        "select coalesce(sum(r.ease>1),0), count() from revlog r join cards c on c.id=r.cid "
-        "where (case when c.odid then c.odid else c.did end) in %s and r.type=1 and r.id>?" % _in(ids), start_ms - 29 * 86400000)
     left = (exam - today).days
     if es_descanso(e, today):
         state = tr("Hoy toca descanso")
@@ -137,18 +133,7 @@ def _exam(col, today, start_ms, i, e, prediccion=True):
     seg = col.db.scalar("select avg(r.time)/1000.0 from revlog r join cards c on c.id=r.cid where r.ease>0 and r.id>? "
                         "and (case when c.odid then c.odid else c.did end) in %s" % _in(ids), start_ms - 29 * 86400000) or 40
     minutos = round((max(0, goal - done) * 2 + due) * seg / 60)
-    flojo = None
-    for did, deck in _decks(col, root):
-        r, k = _acierto(col, "r.id>? and r.type in (1,2) and (case when c.odid then c.odid else c.did end)=%d" % did,
-                        start_ms - 29 * 86400000)
-        if k >= 10 and (flojo is None or r < flojo[0]):
-            flojo = (r, " · ".join(deck.split("::")[-2:]))
-    extra = tr("Hoy te quedan unos %d min") % minutos
-    if flojo:
-        extra += tr("<br>Más flojo: %s (%d%%)") % (html.escape(flojo[1]), flojo[0])
-    detail = _row(tr("Aciertos en 30 días"), ("%d%%" % round(100 * ok / n)) if n else "–") + _row(tr("Sin ver"), pending)
-    if flojo:
-        detail += _row(tr("Más flojo"), "%s · %d%%" % (html.escape(flojo[1]), flojo[0]))
+    detail = _row(tr("Sin ver"), pending)
     if prediccion:
         detail += _forecast(col, today, start_ms, ids, exam, days, -(-pending // max(1, len(days))))
     todo = tr("%d nuevas · %d repasos · %d min") % (max(0, goal - done), due, minutos)
@@ -157,7 +142,7 @@ def _exam(col, today, start_ms, i, e, prediccion=True):
 <div class="pe-days"><b>%d</b><span>%s</span></div></div>
 <div class="pe-todo">%s</div>%s%s</div>""") % (
         html.escape(name), exam.day, exam.month, state, left, tr("día") if left == 1 else tr("días"),
-        todo, _bar(seen, solid, total), _acciones(i, _fold(tr("Más detalle"), detail)))
+        todo, _bar(seen, solid, total), _acciones(i, detail))
     return card.replace(" · </div>", "</div>")  # no state to show: drop the separator
 
 
@@ -199,8 +184,7 @@ def _heat(col, today):
         cells.append('<i class="h%d" title="%d/%d/%d: %d"></i>' % (level, d.day, d.month, d.year, n))
     cur, best = current_streak(days, today), best_streak(days)
     foot = "".join("<div><b>%s</b><span>%s</span></div>" % x for x in (
-        (cur, tr("racha actual")), (best, tr("mejor racha")), (round(sum(days.values()) / len(days)), tr("media por día estudiado")),
-        ("%d%%" % round(100 * len(days) / ((today - min(days)).days + 1)), tr("días estudiados"))))
+        (cur, tr("racha actual")), (best, tr("mejor racha"))))
     return (tr('<div class="pe-card"><div class="pe-title">Actividad</div><div class="pe-heat">%s</div>'
             '<div class="pe-kpis pe-foot">%s</div></div>') % ("".join(cells), foot))
 
@@ -235,7 +219,7 @@ CSS = """<style>
 .pe-heat{display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;grid-auto-columns:11px;gap:3px;margin-top:12px;justify-content:center}
 .pe-heat i{border-radius:2px;background:var(--track)}
 .pe-heat i.h1{background:var(--acc);opacity:.3}.pe-heat i.h2{background:var(--acc);opacity:.5}.pe-heat i.h3{background:var(--acc);opacity:.75}.pe-heat i.h4{background:var(--acc)}
-.pe-foot{margin:14px 0 0;text-align:center}
+.pe-foot{grid-template-columns:repeat(2,1fr);margin:14px 0 0;text-align:center}
 .pe-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 .pe-actions a,.pe-mini a{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none}
 .pe-actions a:hover,.pe-mini a:hover{border-color:var(--acc)}
@@ -250,8 +234,6 @@ CSS = """<style>
 .pe-fold summary{cursor:pointer;font-size:12px;color:var(--mute);margin-top:12px;list-style:none;text-align:center}
 .pe-fold summary:hover{color:var(--ink)}
 .pe>.pe-fold>*+*{margin-top:12px}
-.pe-mini a:only-child{flex:1;text-align:center;margin:0;background:var(--acc);border-color:var(--acc);color:#fff}
-.pe-mini.pe-manage a:first-child{background:var(--card);border-color:var(--line);color:var(--ink)}
 </style>"""
 
 
